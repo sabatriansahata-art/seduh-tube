@@ -12,14 +12,14 @@
   <title id="meta-title">Seduh Tube - Platform Berbagi Video</title>
   <meta id="meta-desc" name="description" content="Tonton, bagikan, dan temukan video inspiratif setiap hari di Seduh Tube." />
   <meta name="robots" content="index, follow" />
-  <link id="meta-canonical" rel="canonical" href="" />
+  <link id="meta-canonical" rel="canonical" href="https://sabatriansahata-art.github.io/seduh-tube/" />
 
   <!-- Open Graph (WhatsApp, Facebook, Telegram, LinkedIn) -->
   <meta property="og:site_name" content="Seduh Tube" />
   <meta property="og:type" content="website" />
   <meta id="og-title" property="og:title" content="Seduh Tube - Platform Berbagi Video" />
   <meta id="og-desc" property="og:description" content="Tonton, bagikan, dan temukan video inspiratif setiap hari di Seduh Tube." />
-  <meta id="og-url" property="og:url" content="" />
+  <meta id="og-url" property="og:url" content="https://sabatriansahata-art.github.io/seduh-tube/" />
   <meta id="og-image" property="og:image" content="https://images.unsplash.com/photo-1611162617474-5b21e879e113?w=1200&q=80" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
@@ -286,12 +286,14 @@
         return;
       }
 
+      await sb.rpc('increment_views', { video_slug: slug });
+
       const author = Array.isArray(video.profiles) ? video.profiles[0]?.username : video.profiles?.username;
       const player = document.getElementById('watch-player');
       player.src = video.video_url;
       player.poster = video.thumbnail_url;
       document.getElementById('watch-title').textContent = video.title;
-      document.getElementById('watch-meta').textContent = `${author || 'Kreator Seduh'} • ${Number(video.views).toLocaleString('id-ID')}x ditonton`;
+      document.getElementById('watch-meta').textContent = `${author || 'Kreator Seduh'} • ${Number(video.views + 1).toLocaleString('id-ID')}x ditonton`;
       document.getElementById('watch-desc').textContent = video.description || 'Tidak ada deskripsi untuk video ini.';
 
       document.getElementById('view-watch').classList.add('active');
