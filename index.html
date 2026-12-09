@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- Keamanan Client-Side (XSS & Referrer Policy) -->
+  <meta http-equiv="X-Content-Type-Options" content="nosniff" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+
+  <!-- SEO Metadata -->
+  <title id="meta-title">Seduh Tube - Platform Berbagi Video</title>
+  <meta id="meta-desc" name="description" content="Tonton, bagikan, dan temukan video inspiratif setiap hari di Seduh Tube." />
+  <meta name="robots" content="index, follow" />
+  <link id="meta-canonical" rel="canonical" href="" />
+
+  <!-- Open Graph (WhatsApp, Facebook, Telegram, LinkedIn) -->
+  <meta property="og:site_name" content="Seduh Tube" />
+  <meta property="og:type" content="website" />
+  <meta id="og-title" property="og:title" content="Seduh Tube - Platform Berbagi Video" />
+  <meta id="og-desc" property="og:description" content="Tonton, bagikan, dan temukan video inspiratif setiap hari di Seduh Tube." />
+  <meta id="og-url" property="og:url" content="" />
+  <meta id="og-image" property="og:image" content="https://images.unsplash.com/photo-1611162617474-5b21e879e113?w=1200&q=80" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+
+  <!-- Twitter / X Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta id="tw-title" name="twitter:title" content="Seduh Tube - Platform Berbagi Video" />
+  <meta id="tw-desc" name="twitter:description" content="Tonton, bagikan, dan temukan video inspiratif setiap hari di Seduh Tube." />
+  <meta id="tw-image" name="twitter:image" content="https://images.unsplash.com/photo-1611162617474-5b21e879e113?w=1200&q=80" />
+
+  <!-- Supabase SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #09090b; color: #f4f4f5; min-height: 100vh; }
+    a, button { font-family: inherit; }
+    header { position: sticky; top: 0; z-index: 50; background: rgba(9,9,11,0.92); backdrop-filter: blur(10px); border-bottom: 1px solid #27272a; }
+    .nav { max-width: 1200px; margin: auto; padding: 0 16px; height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .brand { font-size: 1.35rem; font-weight: 800; color: #f59e0b; cursor: pointer; background: none; border: none; }
+    .brand span { color: #fff; }
+    .search-box { flex: 1; max-width: 420px; display: flex; }
+    .search-box input { width: 100%; background: #18181b; border: 1px solid #27272a; color: #fff; padding: 8px 16px; border-radius: 99px; outline: none; font-size: 0.9rem; }
+    .search-box input:focus { border-color: #f59e0b; }
+    .btn { background: #d97706; color: #fff; border: none; padding: 8px 18px; border-radius: 99px; font-weight: 600; cursor: pointer; font-size: 0.88rem; transition: 0.2s; }
+    .btn:hover { background: #f59e0b; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-dark { background: #27272a; }
+    .btn-dark:hover { background: #3f3f46; }
+    .container { max-width: 1200px; margin: auto; padding: 24px 16px; }
+    .view { display: none; }
+    .view.active { display: block; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; }
+    .card { cursor: pointer; }
+    .thumb { aspect-ratio: 16/9; background: #18181b; border-radius: 12px; overflow: hidden; border: 1px solid #27272a; }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.25s; }
+    .card:hover .thumb img { transform: scale(1.04); }
+    .card h2 { font-size: 1rem; margin-top: 10px; line-height: 1.35; }
+    .card:hover h2 { color: #fbbf24; }
+    .meta { font-size: 0.82rem; color: #a1a1aa; margin-top: 4px; }
+    .box { max-width: 480px; margin: 36px auto; background: #18181b; border: 1px solid #27272a; border-radius: 16px; padding: 24px; }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 0.85rem; color: #d4d4d8; margin-bottom: 6px; }
+    .field input, .field textarea { width: 100%; background: #09090b; border: 1px solid #27272a; color: #fff; padding: 10px; border-radius: 8px; outline: none; }
+    .field input:focus, .field textarea:focus { border-color: #f59e0b; }
+    .alert { padding: 10px 14px; border-radius: 8px; background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.35); color: #fcd34d; font-size: 0.88rem; margin-bottom: 14px; display: none; }
+    .player { width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 16px; border: 1px solid #27272a; }
+    .desc-box { margin-top: 16px; padding: 16px; background: #18181b; border: 1px solid #27272a; border-radius: 12px; font-size: 0.92rem; color: #d4d4d8; white-space: pre-line; }
+  </style>
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <header>
+    <div class="nav">
+      <button class="brand" onclick="navigate('home')">Seduh<span>Tube</span></button>
+      <div class="search-box">
+        <input type="text" id="search-input" placeholder="Telusuri video di Seduh Tube..." oninput="loadVideos(this.value)" />
+      </div>
+      <div id="nav-actions" style="display:flex;gap:8px;">
+        <button class="btn btn-dark" onclick="navigate('login')">Masuk</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 1. VIEW BERANDA -->
+  <main id="view-home" class="container view active">
+    <div id="video-grid" class="grid">
+      <p style="color:#71717a;">Memuat video dari cloud...</p>
+    </div>
+  </main>
+
+  <!-- 2. VIEW PEMUTAR VIDEO -->
+  <main id="view-watch" class="container view" style="max-width:960px;">
+    <video id="watch-player" class="player" controls playsinline></video>
+    <h1 id="watch-title" style="font-size:1.5rem;margin-top:16px;"></h1>
+    <div id="watch-meta" class="meta" style="font-size:0.9rem;color:#fbbf24;margin-top:6px;"></div>
+    <div id="watch-desc" class="desc-box"></div>
+  </main>
+
+  <!-- 3. VIEW LOGIN & REGISTER -->
+  <main id="view-login" class="container view">
+    <div class="box">
+      <h1 style="font-size:1.4rem;margin-bottom:6px;">Masuk / Daftar Seduh Tube</h1>
+      <p class="meta" style="margin-bottom:18px;">Gunakan email dan kata sandi minimal 6 karakter.</p>
+      <div id="auth-msg" class="alert"></div>
+      <div class="field"><label>Email</label><input type="email" id="auth-email" required /></div>
+      <div class="field"><label>Kata Sandi</label><input type="password" id="auth-pass" minlength="6" required /></div>
+      <div style="display:flex;gap:10px;margin-top:16px;">
+        <button class="btn" style="flex:1;" onclick="handleAuth('login')">Masuk</button>
+        <button class="btn btn-dark" style="flex:1;" onclick="handleAuth('register')">Daftar Baru</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- 4. VIEW UPLOAD VIDEO -->
+  <main id="view-upload" class="container view">
+    <div class="box" style="max-width:560px;">
+      <h1 style="font-size:1.4rem;margin-bottom:16px;">Unggah Video ke Cloud</h1>
+      <div id="up-msg" class="alert"></div>
+      <form id="upload-form">
+        <div class="field"><label>Judul Video</label><input type="text" id="up-title" maxlength="120" required /></div>
+        <div class="field"><label>Deskripsi (SEO & Open Graph)</label><textarea id="up-desc" rows="4"></textarea></div>
+        <div class="field"><label>Gambar Thumbnail (JPG/PNG/WebP)</label><input type="file" id="up-thumb" accept="image/*" required /></div>
+        <div class="field"><label>File Video (MP4/WebM)</label><input type="file" id="up-file" accept="video/mp4,video/webm" required /></div>
+        <button type="submit" id="up-btn" class="btn" style="width:100%;padding:12px;">Publikasikan Video</button>
+      </form>
+    </div>
+  </main>
+
+  <!-- 5. VIEW HALAMAN 404 -->
+  <main id="view-404" class="container view" style="text-align:center;padding:80px 16px;">
+    <div style="font-size:4.5rem;font-weight:900;color:#f59e0b;">404</div>
+    <h1 style="font-size:1.6rem;margin-top:8px;">Video atau Halaman Tidak Ditemukan</h1>
+    <p class="meta" style="max-width:440px;margin:10px auto 24px;">
+      Tautan yang Anda buka tidak valid, sudah dihapus, atau tidak tersedia di Seduh Tube.
+    </p>
+    <button class="btn" onclick="navigate('home')">Kembali ke Beranda</button>
+  </main>
+
+  <script>
+    // ==========================================
+    // KONFIGURASI SUPABASE
+    // ==========================================
+    const SUPABASE_URL = 'https://zzhytqefacltpbuxojvm.supabase.co';
+    const SUPABASE_ANON_KEY = 'TEMPEL_ANON_PUBLIC_KEY_ANDA_DI_SINI';
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    // Keamanan: Sanitasi Teks Anti-XSS
+    function escapeHtml(str = '') {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // Update Dinamis SEO Metadata & Open Graph
+    function updateSeoAndOg({ title, description, url, image }) {
+      const cleanDesc = (description || 'Tonton video di Seduh Tube.').slice(0, 160);
+      document.title = title;
+      document.getElementById('meta-desc').setAttribute('content', cleanDesc);
+      document.getElementById('meta-canonical').setAttribute('href', url);
+      document.getElementById('og-title').setAttribute('content', title);
+      document.getElementById('og-desc').setAttribute('content', cleanDesc);
+      document.getElementById('og-url').setAttribute('content', url);
+      document.getElementById('tw-title').setAttribute('content', title);
+      document.getElementById('tw-desc').setAttribute('content', cleanDesc);
+      if (image) {
+        document.getElementById('og-image').setAttribute('content', image);
+        document.getElementById('tw-image').setAttribute('content', image);
+      }
+    }
+
+    // Cek Status Login & Render Navbar
+    async function checkAuthNav() {
+      const { data: { session } } = await sb.auth.getSession();
+      const nav = document.getElementById('nav-actions');
+      if (session) {
+        nav.innerHTML = `
+          <button class="btn" onclick="navigate('upload')">+ Unggah</button>
+          <button class="btn btn-dark" onclick="logoutUser()">Keluar</button>
+        `;
+      } else {
+        nav.innerHTML = `<button class="btn btn-dark" onclick="navigate('login')">Masuk</button>`;
+      }
+      return session;
+    }
+
+    async function logoutUser() {
+      await sb.auth.signOut();
+      await checkAuthNav();
+      navigate('home');
+    }
+
+    // Router & Penanganan Halaman 404
+    async function navigate(route, param = '') {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      const player = document.getElementById('watch-player');
+      if (player) player.pause();
+
+      if (route === 'home') {
+        history.pushState({}, '', window.location.pathname);
+        document.getElementById('view-home').classList.add('active');
+        updateSeoAndOg({
+          title: 'Seduh Tube - Platform Berbagi Video',
+          description: 'Tonton, bagikan, dan temukan video inspiratif setiap hari di Seduh Tube.',
+          url: window.location.href
+        });
+        loadVideos();
+      } else if (route === 'watch') {
+        history.pushState({}, '', `?v=${encodeURIComponent(param)}`);
+        await openWatchPage(param);
+      } else if (route === 'login') {
+        history.pushState({}, '', '?page=login');
+        document.getElementById('view-login').classList.add('active');
+        updateSeoAndOg({ title: 'Masuk | Seduh Tube', description: 'Masuk ke akun Seduh Tube.', url: window.location.href });
+      } else if (route === 'upload') {
+        const session = await checkAuthNav();
+        if (!session) return navigate('login');
+        history.pushState({}, '', '?page=upload');
+        document.getElementById('view-upload').classList.add('active');
+        updateSeoAndOg({ title: 'Unggah Video | Seduh Tube', description: 'Unggah video baru ke Seduh Tube.', url: window.location.href });
+      } else {
+        document.getElementById('view-404').classList.add('active');
+        updateSeoAndOg({ title: '404 - Halaman Tidak Ditemukan | Seduh Tube', description: 'Halaman tidak ditemukan.', url: window.location.href });
+      }
+    }
+
+    // Muat Daftar Video dari Cloud Supabase
+    async function loadVideos(searchQuery = '') {
+      const grid = document.getElementById('video-grid');
+      let query = sb
+        .from('videos')
+        .select('slug, title, thumbnail_url, views, profiles(username)')
+        .order('created_at', { ascending: false });
+
+      if (searchQuery.trim()) {
+        query = query.ilike('title', `%${searchQuery.trim()}%`);
+      }
+
+      const { data: videos, error } = await query;
+
+      if (error) {
+        grid.innerHTML = `<p style="color:#f87171;">Gagal terhubung ke database Supabase. Periksa URL & Anon Key Anda.</p>`;
+        return;
+      }
+
+      if (!videos || videos.length === 0) {
+        grid.innerHTML = `<p style="color:#71717a;">Belum ada video di Seduh Tube. Silakan masuk dan unggah video pertama Anda!</p>`;
+        return;
+      }
+
+      grid.innerHTML = videos.map(v => {
+        const author = Array.isArray(v.profiles) ? v.profiles[0]?.username : v.profiles?.username;
+        return `
+          <div class="card" onclick="navigate('watch', '${escapeHtml(v.slug)}')">
+            <div class="thumb"><img src="${escapeHtml(v.thumbnail_url)}" alt="${escapeHtml(v.title)}" loading="lazy" /></div>
+            <h2>${escapeHtml(v.title)}</h2>
+            <div class="meta">${escapeHtml(author || 'Kreator Seduh')} • ${Number(v.views).toLocaleString('id-ID')}x ditonton</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Buka Pemutar Video & Validasi 404
+    async function openWatchPage(slug) {
+      if (!/^[a-z0-9-]+$/.test(slug)) {
+        document.getElementById('view-404').classList.add('active');
+        return;
+      }
+
+      const { data: video } = await sb
+        .from('videos')
+        .select('title, description, video_url, thumbnail_url, views, profiles(username)')
+        .eq('slug', slug)
+        .single();
+
+      if (!video) {
+        document.getElementById('view-404').classList.add('active');
+        updateSeoAndOg({ title: '404 - Video Tidak Ditemukan | Seduh Tube', description: 'Video tidak ditemukan.', url: window.location.href });
+        return;
+      }
+
+      const author = Array.isArray(video.profiles) ? video.profiles[0]?.username : video.profiles?.username;
+      const player = document.getElementById('watch-player');
+      player.src = video.video_url;
+      player.poster = video.thumbnail_url;
+      document.getElementById('watch-title').textContent = video.title;
+      document.getElementById('watch-meta').textContent = `${author || 'Kreator Seduh'} • ${Number(video.views).toLocaleString('id-ID')}x ditonton`;
+      document.getElementById('watch-desc').textContent = video.description || 'Tidak ada deskripsi untuk video ini.';
+
+      document.getElementById('view-watch').classList.add('active');
+      updateSeoAndOg({
+        title: `${video.title} | Seduh Tube`,
+        description: video.description || `Tonton ${video.title} di Seduh Tube.`,
+        url: window.location.href,
+        image: video.thumbnail_url
+      });
+    }
+
+    // Autentikasi Login / Register
+    async function handleAuth(mode) {
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-pass').value;
+      const msg = document.getElementById('auth-msg');
+      msg.style.display = 'block';
+      msg.textContent = 'Memproses...';
+
+      const res = mode === 'register'
+        ? await sb.auth.signUp({ email, password })
+        : await sb.auth.signInWithPassword({ email, password });
+
+      if (res.error) {
+        msg.textContent = res.error.message;
+      } else if (mode === 'register') {
+        msg.textContent = 'Akun berhasil dibuat! Silakan klik tombol Masuk.';
+      } else {
+        await checkAuthNav();
+        navigate('home');
+      }
+    }
+
+    // Upload Thumbnail & Video ke Cloud Storage
+    document.getElementById('upload-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('up-btn');
+      const msg = document.getElementById('up-msg');
+      btn.disabled = true;
+      msg.style.display = 'block';
+      msg.textContent = 'Mengunggah ke cloud Supabase...';
+
+      try {
+        const { data: { user } } = await sb.auth.getUser();
+        if (!user) throw new Error('Sesi berakhir, silakan login ulang.');
+
+        const title = document.getElementById('up-title').value.trim();
+        const description = document.getElementById('up-desc').value.trim();
+        const thumbFile = document.getElementById('up-thumb').files[0];
+        const videoFile = document.getElementById('up-file').files[0];
+        const ts = Date.now();
+        const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') + '-' + String(ts).slice(-5);
+
+        const thumbPath = `${user.id}/${ts}-${thumbFile.name.replace(/[^a-zA-Z0-9.]/g, '_')}`;
+        const { error: tErr } = await sb.storage.from('thumbnails').upload(thumbPath, thumbFile);
+        if (tErr) throw tErr;
+        const thumbUrl = sb.storage.from('thumbnails').getPublicUrl(thumbPath).data.publicUrl;
+
+        const videoPath = `${user.id}/${ts}-${videoFile.name.replace(/[^a-zA-Z0-9.]/g, '_')}`;
+        const { error: vErr } = await sb.storage.from('videos').upload(videoPath, videoFile);
+        if (vErr) throw vErr;
+        const videoUrl = sb.storage.from('videos').getPublicUrl(videoPath).data.publicUrl;
+
+        const { error: dbErr } = await sb.from('videos').insert({
+          slug, title, description, video_url: videoUrl, thumbnail_url: thumbUrl, user_id: user.id
+        });
+        if (dbErr) throw dbErr;
+
+        document.getElementById('upload-form').reset();
+        navigate('watch', slug);
+      } catch (err) {
+        msg.textContent = err.message || 'Terjadi kesalahan saat mengunggah.';
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // Inisialisasi Awal Saat Halaman Dibuka
+    (async function init() {
+      await checkAuthNav();
+      const params = new URLSearchParams(window.location.search);
+      const videoSlug = params.get('v');
+      const page = params.get('page');
+
+      if (videoSlug) {
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+        await openWatchPage(videoSlug);
+      } else if (page === 'login') {
+        navigate('login');
+      } else if (page === 'upload') {
+        navigate('upload');
+      } else if (page) {
+        navigate('404');
+      } else {
+        updateSeoAndOg({
+          title: 'Seduh Tube - Platform Berbagi Video',
+          description: 'Tonton, bagikan, dan temukan video inspiratif setiap hari di Seduh Tube.',
+          url: window.location.href
+        });
+        loadVideos();
+      }
+    })();
+  </script>
+</body>
+</html>
