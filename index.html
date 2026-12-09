@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Seduh-Tube — Seduh tontonanmu</title>
-<meta name="description" content="Seduh-Tube: platform berbagi video dengan akun, unggahan, suka, komentar, dan pencarian seketika." />
+<meta name="description" content="Seduh-Tube: cari lagu dan video populer, putar dengan suara, kelola akun, unggah video, beri suka, dan berkomentar." />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='88'%3E%E2%98%95%3C/text%3E%3C/svg%3E" />
 
 <!-- Supabase JS (UMD) -->
@@ -175,6 +175,7 @@ img{max-width:100%}
 }
 .box h3{margin:0 0 6px;color:var(--text);font-size:15px}
 .box p{margin:0;font-size:13px;line-height:1.6}
+.box-actions{margin-top:16px;display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
 
 .watch{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:28px;align-items:start}
 .player{position:relative;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#000}
@@ -332,7 +333,7 @@ img{max-width:100%}
   </div>
 
   <form class="search" id="search-form" role="search">
-    <input id="search-input" type="search" placeholder="Cari lagu, video populer, atau unggahan komunitas" autocomplete="off" aria-label="Cari di Seduh-Tube" />
+    <input id="search-input" type="search" placeholder="Cari lagu, video populer, atau apa saja" autocomplete="off" aria-label="Cari di Seduh-Tube" />
     <button class="search-btn" type="submit" aria-label="Cari">🔍</button>
   </form>
 
@@ -351,8 +352,8 @@ img{max-width:100%}
     <div id="cat-nav"></div>
     <div class="side-sep"></div>
     <p class="side-note">
-      Seduh-Tube — ruang tontonan, musik, dan unggahan komunitas.<br><br>
-      Akun, unggahan, suka, dan komentar tersimpan aman di Supabase.
+      Seduh-Tube — cari video &amp; lagu populer serta unggahan komunitas.<br><br>
+      Akun, unggahan, suka, dan komentar tersimpan di Supabase.
     </p>
   </aside>
   <div class="backdrop" id="backdrop"></div>
@@ -577,8 +578,15 @@ window.SEDUH_CONFIG = {
     return '<div class="grid">' + items + '</div>';
   }
 
-  function boxHTML(title, text) {
-    return '<div class="box"><h3>' + esc(title) + '</h3><p>' + esc(text) + '</p></div>';
+  function boxHTML(title, text, queryForYt) {
+    var extra = '';
+    if (queryForYt) {
+      var ytSearchUrl = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(queryForYt);
+      extra = '<div class="box-actions">' +
+        '<a class="btn primary" href="' + esc(ytSearchUrl) + '" target="_blank" rel="noopener noreferrer">Cari “‘ + esc(queryForYt) + '” di YouTube</a>' +
+        '</div>';
+    }
+    return '<div class="box"><h3>' + esc(title) + '</h3><p>' + esc(text) + '</p>' + extra + '</div>';
   }
 
   function chipsHTML(active) {
@@ -897,7 +905,7 @@ window.SEDUH_CONFIG = {
     var videos = res.data || [];
     var body = videos.length
       ? '<div class="grid">' + videos.map(cardHTML).join('') + '</div>'
-      : boxHTML('Belum ada video di sini', 'Gunakan kotak pencarian untuk mencari lagu/video populer atau tekan + untuk mengunggah.');
+      : boxHTML('Belum ada video di beranda', 'Ketik apa saja di kotak pencarian untuk mencari lagu atau video populer, atau tekan + untuk mengunggah video.');
 
     main.innerHTML = heading + body;
   }
@@ -913,7 +921,7 @@ window.SEDUH_CONFIG = {
     var endpoint = 'https://www.googleapis.com/youtube/v3/search' +
       '?part=snippet' +
       '&type=video' +
-      '&maxResults=16' +
+      '&maxResults=18' +
       '&regionCode=ID' +
       '&q=' + encodeURIComponent(queryText) +
       '&key=' + encodeURIComponent(CFG.YOUTUBE_API_KEY);
@@ -974,14 +982,18 @@ window.SEDUH_CONFIG = {
     var combined = ytVideos.concat(localVideos);
     var note = '';
     if (ytRes.reason === 'no_key') {
-      note = ' (YOUTUBE_API_KEY belum diisi di window.SEDUH_CONFIG — menampilkan hasil unggahan/database Seduh-Tube)';
+      note = ' (YOUTUBE_API_KEY belum diisi — menampilkan hasil database Seduh-Tube)';
     } else if (ytRes.reason === 'api_error') {
       note = ' (YouTube API: ' + ytRes.errorMessage + ')';
     }
 
     var body = combined.length
       ? '<div class="grid">' + combined.map(cardHTML).join('') + '</div>'
-      : boxHTML('Tidak ada hasil untuk “' + q + '”', 'Coba kata kunci lain atau lengkapi YOUTUBE_API_KEY untuk mencari jutaan lagu dan video populer.');
+      : boxHTML(
+          'Tidak ada hasil lokal untuk “' + q + '”',
+          'Isi YOUTUBE_API_KEY di window.SEDUH_CONFIG agar pencarian langsung memunculkan hasil YouTube di halaman ini, atau buka langsung hasil pencarian YouTube.',
+          q
+        );
 
     main.innerHTML =
       '<h1 class="page-title">Hasil pencarian “' + esc(q) + '”</h1>' +
