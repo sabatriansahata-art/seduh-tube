@@ -162,7 +162,7 @@
 
   <script>
     // ==========================================
-    // KONFIGURASI SUPABASE (WAJIB DIISI KUNCI ASLI)
+    // KONFIGURASI SUPABASE (GANTI KUNCI DI BAWAH)
     // ==========================================
     const SUPABASE_URL = 'https://zzhytqefacltpbuxojvm.supabase.co';
     const SUPABASE_ANON_KEY = 'TEMPEL_ANON_PUBLIC_KEY_ANDA_DI_SINI';
@@ -260,7 +260,7 @@
         grid.innerHTML = `
           <div class="err-card">
             <strong>Kunci API Supabase Belum Dipasang:</strong><br/>
-            Buka dashboard Supabase > <em>Project Settings</em> > <em>API</em>, salin kunci <strong>anon public</strong> (atau <strong>Publishable key</strong>), lalu tempelkan ke variabel <code>SUPABASE_ANON_KEY</code> di file <code>index.html</code> Anda.
+            Buka dashboard Supabase > <em>Project Settings</em> > <em>API Keys</em>, salin kunci <strong>Publishable key</strong> (atau <strong>anon public</strong>), lalu tempelkan ke variabel <code>SUPABASE_ANON_KEY</code> di file <code>index.html</code> Anda.
           </div>`;
         return;
       }
