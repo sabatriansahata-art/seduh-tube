@@ -30,7 +30,7 @@
   <meta id="tw-desc" name="twitter:description" content="Tonton, bagikan, dan temukan video inspiratif setiap hari di Seduh Tube." />
   <meta id="tw-image" name="twitter:image" content="https://images.unsplash.com/photo-1611162617474-5b21e879e113?w=1200&q=80" />
 
-  <!-- Supabase SDK -->
+  <!-- Supabase SDK v2 -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <style>
@@ -49,6 +49,7 @@
     .btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn-dark { background: #27272a; }
     .btn-dark:hover { background: #3f3f46; }
+    .btn-liked { background: #f59e0b; color: #09090b; }
     .container { max-width: 1200px; margin: auto; padding: 24px 16px; }
     .view { display: none; }
     .view.active { display: block; }
@@ -65,9 +66,15 @@
     .field label { display: block; font-size: 0.85rem; color: #d4d4d8; margin-bottom: 6px; }
     .field input, .field textarea { width: 100%; background: #09090b; border: 1px solid #27272a; color: #fff; padding: 10px; border-radius: 8px; outline: none; }
     .field input:focus, .field textarea:focus { border-color: #f59e0b; }
-    .alert { padding: 10px 14px; border-radius: 8px; background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.35); color: #fcd34d; font-size: 0.88rem; margin-bottom: 14px; display: none; }
+    .alert { padding: 12px 14px; border-radius: 8px; background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.35); color: #fcd34d; font-size: 0.88rem; margin-bottom: 14px; display: none; line-height: 1.45; }
+    .err-card { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.35); color: #fca5a5; padding: 18px; border-radius: 12px; grid-column: 1 / -1; line-height: 1.5; }
     .player { width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 16px; border: 1px solid #27272a; }
+    .watch-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding-bottom: 14px; border-bottom: 1px solid #27272a; }
     .desc-box { margin-top: 16px; padding: 16px; background: #18181b; border: 1px solid #27272a; border-radius: 12px; font-size: 0.92rem; color: #d4d4d8; white-space: pre-line; }
+    .comment-section { margin-top: 24px; }
+    .comment-item { padding: 12px 0; border-bottom: 1px solid #27272a; }
+    .comment-author { font-size: 0.84rem; font-weight: 700; color: #fbbf24; }
+    .comment-text { font-size: 0.92rem; color: #e4e4e7; margin-top: 4px; }
   </style>
 </head>
 <body>
@@ -88,7 +95,7 @@
   <!-- 1. VIEW BERANDA -->
   <main id="view-home" class="container view active">
     <div id="video-grid" class="grid">
-      <p style="color:#71717a;">Memuat video dari cloud...</p>
+      <p style="color:#71717a;">Menghubungkan ke server cloud Seduh Tube...</p>
     </div>
   </main>
 
@@ -96,8 +103,21 @@
   <main id="view-watch" class="container view" style="max-width:960px;">
     <video id="watch-player" class="player" controls playsinline></video>
     <h1 id="watch-title" style="font-size:1.5rem;margin-top:16px;"></h1>
-    <div id="watch-meta" class="meta" style="font-size:0.9rem;color:#fbbf24;margin-top:6px;"></div>
+    <div class="watch-bar">
+      <div id="watch-meta" class="meta" style="font-size:0.9rem;color:#fbbf24;margin:0;"></div>
+      <button id="like-btn" class="btn btn-dark" onclick="toggleLike()">Suka (0)</button>
+    </div>
     <div id="watch-desc" class="desc-box"></div>
+
+    <!-- Komentar -->
+    <div class="comment-section">
+      <h2 style="font-size:1.1rem;margin-bottom:12px;">Komentar</h2>
+      <div style="display:flex;gap:8px;margin-bottom:16px;">
+        <input type="text" id="comment-input" placeholder="Tulis komentar publik..." style="flex:1;background:#18181b;border:1px solid #27272a;color:#fff;padding:10px 14px;border-radius:99px;outline:none;" />
+        <button class="btn" onclick="postComment()">Kirim</button>
+      </div>
+      <div id="comment-list"></div>
+    </div>
   </main>
 
   <!-- 3. VIEW LOGIN & REGISTER -->
@@ -142,14 +162,17 @@
 
   <script>
     // ==========================================
-    // KONFIGURASI SUPABASE
+    // KONFIGURASI SUPABASE (WAJIB DIISI KUNCI ASLI)
     // ==========================================
     const SUPABASE_URL = 'https://zzhytqefacltpbuxojvm.supabase.co';
     const SUPABASE_ANON_KEY = 'TEMPEL_ANON_PUBLIC_KEY_ANDA_DI_SINI';
 
-    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const isConfigured = SUPABASE_ANON_KEY && !SUPABASE_ANON_KEY.includes('TEMPEL_ANON_PUBLIC_KEY');
+    const sb = isConfigured ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
-    // Keamanan: Sanitasi Teks Anti-XSS
+    let currentVideoId = null;
+    let currentVideoSlug = null;
+
     function escapeHtml(str = '') {
       return String(str)
         .replace(/&/g, '&amp;')
@@ -159,7 +182,6 @@
         .replace(/'/g, '&#039;');
     }
 
-    // Update Dinamis SEO Metadata & Open Graph
     function updateSeoAndOg({ title, description, url, image }) {
       const cleanDesc = (description || 'Tonton video di Seduh Tube.').slice(0, 160);
       document.title = title;
@@ -176,8 +198,8 @@
       }
     }
 
-    // Cek Status Login & Render Navbar
     async function checkAuthNav() {
+      if (!sb) return null;
       const { data: { session } } = await sb.auth.getSession();
       const nav = document.getElementById('nav-actions');
       if (session) {
@@ -192,12 +214,12 @@
     }
 
     async function logoutUser() {
+      if (!sb) return;
       await sb.auth.signOut();
       await checkAuthNav();
       navigate('home');
     }
 
-    // Router & Penanganan Halaman 404
     async function navigate(route, param = '') {
       document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
       const player = document.getElementById('watch-player');
@@ -231,9 +253,18 @@
       }
     }
 
-    // Muat Daftar Video dari Cloud Supabase
     async function loadVideos(searchQuery = '') {
       const grid = document.getElementById('video-grid');
+
+      if (!sb) {
+        grid.innerHTML = `
+          <div class="err-card">
+            <strong>Kunci API Supabase Belum Dipasang:</strong><br/>
+            Buka dashboard Supabase > <em>Project Settings</em> > <em>API</em>, salin kunci <strong>anon public</strong> (atau <strong>Publishable key</strong>), lalu tempelkan ke variabel <code>SUPABASE_ANON_KEY</code> di file <code>index.html</code> Anda.
+          </div>`;
+        return;
+      }
+
       let query = sb
         .from('videos')
         .select('slug, title, thumbnail_url, views, profiles(username)')
@@ -246,12 +277,16 @@
       const { data: videos, error } = await query;
 
       if (error) {
-        grid.innerHTML = `<p style="color:#f87171;">Gagal terhubung ke database Supabase. Periksa URL & Anon Key Anda.</p>`;
+        grid.innerHTML = `
+          <div class="err-card">
+            <strong>Koneksi Database Ditolak (${escapeHtml(error.code || 'ERROR')}):</strong> ${escapeHtml(error.message)}<br/>
+            Pastikan kunci <code>SUPABASE_ANON_KEY</code> sudah benar dan skema tabel SQL sudah dijalankan.
+          </div>`;
         return;
       }
 
       if (!videos || videos.length === 0) {
-        grid.innerHTML = `<p style="color:#71717a;">Belum ada video di Seduh Tube. Silakan masuk dan unggah video pertama Anda!</p>`;
+        grid.innerHTML = `<p style="color:#a1a1aa;">Terhubung ke Cloud Supabase! Belum ada video di Seduh Tube—klik <strong>Masuk</strong> untuk mendaftar dan mengunggah video pertama Anda.</p>`;
         return;
       }
 
@@ -267,16 +302,15 @@
       }).join('');
     }
 
-    // Buka Pemutar Video & Validasi 404
     async function openWatchPage(slug) {
-      if (!/^[a-z0-9-]+$/.test(slug)) {
+      if (!sb || !/^[a-z0-9-]+$/.test(slug)) {
         document.getElementById('view-404').classList.add('active');
         return;
       }
 
       const { data: video } = await sb
         .from('videos')
-        .select('title, description, video_url, thumbnail_url, views, profiles(username)')
+        .select('id, title, description, video_url, thumbnail_url, views, profiles(username)')
         .eq('slug', slug)
         .single();
 
@@ -285,6 +319,9 @@
         updateSeoAndOg({ title: '404 - Video Tidak Ditemukan | Seduh Tube', description: 'Video tidak ditemukan.', url: window.location.href });
         return;
       }
+
+      currentVideoId = video.id;
+      currentVideoSlug = slug;
 
       await sb.rpc('increment_views', { video_slug: slug });
 
@@ -303,14 +340,94 @@
         url: window.location.href,
         image: video.thumbnail_url
       });
+
+      await refreshLikes();
+      await loadComments();
     }
 
-    // Autentikasi Login / Register
+    async function refreshLikes() {
+      if (!sb || !currentVideoId) return;
+      const { count } = await sb.from('video_likes').select('*', { count: 'exact', head: true }).eq('video_id', currentVideoId);
+      const { data: { session } } = await sb.auth.getSession();
+      let liked = false;
+      if (session) {
+        const { data } = await sb.from('video_likes').select('video_id').eq('video_id', currentVideoId).eq('user_id', session.user.id).maybeSingle();
+        liked = !!data;
+      }
+      const btn = document.getElementById('like-btn');
+      btn.textContent = `${liked ? 'Disukai' : 'Suka'} (${count || 0})`;
+      btn.className = liked ? 'btn btn-liked' : 'btn btn-dark';
+    }
+
+    async function toggleLike() {
+      if (!sb) return;
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) return navigate('login');
+
+      const { data: existing } = await sb.from('video_likes').select('video_id').eq('video_id', currentVideoId).eq('user_id', session.user.id).maybeSingle();
+      if (existing) {
+        await sb.from('video_likes').delete().eq('video_id', currentVideoId).eq('user_id', session.user.id);
+      } else {
+        await sb.from('video_likes').insert({ video_id: currentVideoId, user_id: session.user.id });
+      }
+      await refreshLikes();
+    }
+
+    async function loadComments() {
+      if (!sb || !currentVideoId) return;
+      const list = document.getElementById('comment-list');
+      const { data: comments } = await sb
+        .from('comments')
+        .select('content, created_at, profiles(username)')
+        .eq('video_id', currentVideoId)
+        .order('created_at', { ascending: false });
+
+      if (!comments || comments.length === 0) {
+        list.innerHTML = `<p class="meta">Belum ada komentar. Jadilah yang pertama berkomentar!</p>`;
+        return;
+      }
+
+      list.innerHTML = comments.map(c => {
+        const author = Array.isArray(c.profiles) ? c.profiles[0]?.username : c.profiles?.username;
+        return `
+          <div class="comment-item">
+            <div class="comment-author">${escapeHtml(author || 'Pengguna')}</div>
+            <div class="comment-text">${escapeHtml(c.content)}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function postComment() {
+      if (!sb) return;
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) return navigate('login');
+
+      const input = document.getElementById('comment-input');
+      const content = input.value.trim();
+      if (!content) return;
+
+      const { error } = await sb.from('comments').insert({
+        video_id: currentVideoId,
+        user_id: session.user.id,
+        content
+      });
+      if (!error) {
+        input.value = '';
+        await loadComments();
+      }
+    }
+
     async function handleAuth(mode) {
-      const email = document.getElementById('auth-email').value.trim();
-      const password = document.getElementById('auth-pass').value;
       const msg = document.getElementById('auth-msg');
       msg.style.display = 'block';
+      if (!sb) {
+        msg.textContent = 'Kunci API Supabase belum diisi di dalam index.html.';
+        return;
+      }
+
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-pass').value;
       msg.textContent = 'Memproses...';
 
       const res = mode === 'register'
@@ -320,16 +437,16 @@
       if (res.error) {
         msg.textContent = res.error.message;
       } else if (mode === 'register') {
-        msg.textContent = 'Akun berhasil dibuat! Silakan klik tombol Masuk.';
+        msg.textContent = 'Akun berhasil dibuat! Silakan langsung klik tombol Masuk.';
       } else {
         await checkAuthNav();
         navigate('home');
       }
     }
 
-    // Upload Thumbnail & Video ke Cloud Storage
     document.getElementById('upload-form').addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (!sb) return;
       const btn = document.getElementById('up-btn');
       const msg = document.getElementById('up-msg');
       btn.disabled = true;
@@ -371,7 +488,6 @@
       }
     });
 
-    // Inisialisasi Awal Saat Halaman Dibuka
     (async function init() {
       await checkAuthNav();
       const params = new URLSearchParams(window.location.search);
