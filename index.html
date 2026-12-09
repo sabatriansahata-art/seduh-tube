@@ -162,13 +162,12 @@
 
   <script>
     // ==========================================
-    // KONFIGURASI SUPABASE (GANTI KUNCI DI BAWAH)
+    // KONFIGURASI SUPABASE TERINTEGRASI
     // ==========================================
     const SUPABASE_URL = 'https://zzhytqefacltpbuxojvm.supabase.co';
-    const SUPABASE_ANON_KEY = 'TEMPEL_ANON_PUBLIC_KEY_ANDA_DI_SINI';
+    const SUPABASE_ANON_KEY = 'sb_publishable_gLnAQdfSi1Fx9p97EW_UHQ_FSoyy2L4';
 
-    const isConfigured = SUPABASE_ANON_KEY && !SUPABASE_ANON_KEY.includes('TEMPEL_ANON_PUBLIC_KEY');
-    const sb = isConfigured ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     let currentVideoId = null;
     let currentVideoSlug = null;
@@ -199,7 +198,6 @@
     }
 
     async function checkAuthNav() {
-      if (!sb) return null;
       const { data: { session } } = await sb.auth.getSession();
       const nav = document.getElementById('nav-actions');
       if (session) {
@@ -214,7 +212,6 @@
     }
 
     async function logoutUser() {
-      if (!sb) return;
       await sb.auth.signOut();
       await checkAuthNav();
       navigate('home');
@@ -256,15 +253,6 @@
     async function loadVideos(searchQuery = '') {
       const grid = document.getElementById('video-grid');
 
-      if (!sb) {
-        grid.innerHTML = `
-          <div class="err-card">
-            <strong>Kunci API Supabase Belum Dipasang:</strong><br/>
-            Buka dashboard Supabase > <em>Project Settings</em> > <em>API Keys</em>, salin kunci <strong>Publishable key</strong> (atau <strong>anon public</strong>), lalu tempelkan ke variabel <code>SUPABASE_ANON_KEY</code> di file <code>index.html</code> Anda.
-          </div>`;
-        return;
-      }
-
       let query = sb
         .from('videos')
         .select('slug, title, thumbnail_url, views, profiles(username)')
@@ -280,7 +268,7 @@
         grid.innerHTML = `
           <div class="err-card">
             <strong>Koneksi Database Ditolak (${escapeHtml(error.code || 'ERROR')}):</strong> ${escapeHtml(error.message)}<br/>
-            Pastikan kunci <code>SUPABASE_ANON_KEY</code> sudah benar dan skema tabel SQL sudah dijalankan.
+            Pastikan skema tabel SQL dan kebijakan RLS di proyek Supabase sudah dijalankan.
           </div>`;
         return;
       }
@@ -303,7 +291,7 @@
     }
 
     async function openWatchPage(slug) {
-      if (!sb || !/^[a-z0-9-]+$/.test(slug)) {
+      if (!/^[a-z0-9-]+$/.test(slug)) {
         document.getElementById('view-404').classList.add('active');
         return;
       }
@@ -346,7 +334,7 @@
     }
 
     async function refreshLikes() {
-      if (!sb || !currentVideoId) return;
+      if (!currentVideoId) return;
       const { count } = await sb.from('video_likes').select('*', { count: 'exact', head: true }).eq('video_id', currentVideoId);
       const { data: { session } } = await sb.auth.getSession();
       let liked = false;
@@ -360,7 +348,6 @@
     }
 
     async function toggleLike() {
-      if (!sb) return;
       const { data: { session } } = await sb.auth.getSession();
       if (!session) return navigate('login');
 
@@ -374,7 +361,7 @@
     }
 
     async function loadComments() {
-      if (!sb || !currentVideoId) return;
+      if (!currentVideoId) return;
       const list = document.getElementById('comment-list');
       const { data: comments } = await sb
         .from('comments')
@@ -399,7 +386,6 @@
     }
 
     async function postComment() {
-      if (!sb) return;
       const { data: { session } } = await sb.auth.getSession();
       if (!session) return navigate('login');
 
@@ -421,11 +407,6 @@
     async function handleAuth(mode) {
       const msg = document.getElementById('auth-msg');
       msg.style.display = 'block';
-      if (!sb) {
-        msg.textContent = 'Kunci API Supabase belum diisi di dalam index.html.';
-        return;
-      }
-
       const email = document.getElementById('auth-email').value.trim();
       const password = document.getElementById('auth-pass').value;
       msg.textContent = 'Memproses...';
@@ -446,7 +427,6 @@
 
     document.getElementById('upload-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (!sb) return;
       const btn = document.getElementById('up-btn');
       const msg = document.getElementById('up-msg');
       btn.disabled = true;
