@@ -533,7 +533,7 @@ window.SEDUH_CONFIG = {
   var configReady =
     CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY &&
     CFG.SUPABASE_URL.indexOf('http') === 0 &&
-    CFG.SUPABASE_ANON_KEY.length > 40 &&
+    CFG.SUPABASE_ANON_KEY.length > 20 &&
     CFG.SUPABASE_URL.indexOf('PROYEKMU') === -1;
 
   var ytKeyReady = Boolean(CFG.YOUTUBE_API_KEY && String(CFG.YOUTUBE_API_KEY).trim().length > 15);
@@ -583,7 +583,9 @@ window.SEDUH_CONFIG = {
     if (queryForYt) {
       var ytSearchUrl = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(queryForYt);
       extra = '<div class="box-actions">' +
-        '<a class="btn primary" href="' + esc(ytSearchUrl) + '" target="_blank" rel="noopener noreferrer">Cari “‘ + esc(queryForYt) + '” di YouTube</a>' +
+        '<a class="btn primary" href="' + esc(ytSearchUrl) + '" target="_blank" rel="noopener noreferrer">' +
+          'Cari \u201c' + esc(queryForYt) + '\u201d di YouTube' +
+        '</a>' +
         '</div>';
     }
     return '<div class="box"><h3>' + esc(title) + '</h3><p>' + esc(text) + '</p>' + extra + '</div>';
@@ -990,13 +992,13 @@ window.SEDUH_CONFIG = {
     var body = combined.length
       ? '<div class="grid">' + combined.map(cardHTML).join('') + '</div>'
       : boxHTML(
-          'Tidak ada hasil lokal untuk “' + q + '”',
+          'Tidak ada hasil lokal untuk \u201c' + q + '\u201d',
           'Isi YOUTUBE_API_KEY di window.SEDUH_CONFIG agar pencarian langsung memunculkan hasil YouTube di halaman ini, atau buka langsung hasil pencarian YouTube.',
           q
         );
 
     main.innerHTML =
-      '<h1 class="page-title">Hasil pencarian “' + esc(q) + '”</h1>' +
+      '<h1 class="page-title">Hasil pencarian \u201c' + esc(q) + '\u201d</h1>' +
       '<p class="page-sub">' + combined.length + ' video ditemukan' + esc(note) + '.</p>' +
       body;
   }
