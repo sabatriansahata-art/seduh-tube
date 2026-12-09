@@ -1,792 +1,831 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Seduh-Tube — Seduh Tontonanmu</title>
+<style>
+:root{
+  --bg:#0d0c0b;
+  --surface:#181614;
+  --surface-2:#232019;
+  --hover:#2b2723;
+  --line:#332e29;
+  --text:#f4efe9;
+  --muted:#a89f96;
+  --accent:#f0a04b;
+  --accent-soft:#3b2a18;
+  --header-h:60px;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--text);font-size:14px;line-height:1.45;
+  font-family:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+button,input,textarea,select{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer}
+a{color:inherit;text-decoration:none}
 
-  <!-- Keamanan Client-Side (XSS & Referrer Policy) -->
-  <meta http-equiv="X-Content-Type-Options" content="nosniff" />
-  <meta name="referrer" content="strict-origin-when-cross-origin" />
+/* ===== Topbar ===== */
+.topbar{
+  position:fixed;inset:0 0 auto 0;height:var(--header-h);z-index:50;
+  display:flex;align-items:center;gap:8px;padding:0 14px;
+  background:rgba(13,12,11,.93);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);
+}
+.topbar-left{display:flex;align-items:center;gap:6px;min-width:170px}
+.brand{display:flex;align-items:center;gap:8px;font-size:18px;font-weight:700;letter-spacing:-.3px}
+.brand-mark{
+  width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:16px;
+  background:linear-gradient(135deg,#f0a04b,#a8601f);
+}
+.brand-name span{color:var(--accent)}
+.icon-btn{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:16px}
+.icon-btn:hover{background:var(--hover)}
+.search{
+  flex:1;display:flex;max-width:600px;margin:0 auto;overflow:hidden;
+  background:var(--surface);border:1px solid var(--line);border-radius:999px;
+}
+.search input{flex:1;background:none;border:0;padding:10px 16px;outline:none}
+.search-btn{width:52px;display:grid;place-items:center;background:var(--surface-2);border-left:1px solid var(--line)}
+.search-btn:hover{background:var(--hover)}
+.topbar-right{display:flex;align-items:center;gap:4px;min-width:170px;justify-content:flex-end}
+.avatar-chip{
+  width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#1a1208;
+  background:linear-gradient(135deg,#f0a04b,#7a4a18);
+}
 
-  <!-- SEO Metadata -->
-  <title id="meta-title">Seduh Tube - Platform Berbagi Video</title>
-  <meta id="meta-desc" name="description" content="Tonton, bagikan, dan temukan video inspiratif setiap hari di Seduh Tube." />
-  <meta name="robots" content="index, follow" />
-  <link id="meta-canonical" rel="canonical" href="https://sabatriansahata-art.github.io/seduh-tube/" />
+/* ===== Sidebar ===== */
+.sidebar{
+  position:fixed;top:var(--header-h);left:0;bottom:0;width:232px;z-index:40;
+  padding:12px 10px;overflow-y:auto;background:var(--bg);border-right:1px solid var(--line);
+  transition:transform .2s ease;
+}
+.nav-item{display:flex;gap:14px;align-items:center;padding:10px 12px;border-radius:10px}
+.nav-item:hover{background:var(--hover)}
+.nav-item.active{background:var(--accent-soft);color:#ffd9a8;font-weight:600}
+.nav-item span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side-sep{height:1px;background:var(--line);margin:12px 6px}
+.side-title{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:10px 12px}
+#subs-list .nav-item{font-size:13px}
+.side-note{color:var(--muted);font-size:12px;margin:12px;line-height:1.6}
+.backdrop{display:none}
 
-  <!-- Open Graph (WhatsApp, Facebook, Telegram, LinkedIn) -->
-  <meta property="og:site_name" content="Seduh Tube" />
-  <meta property="og:type" content="website" />
-  <meta id="og-title" property="og:title" content="Seduh Tube - Platform Berbagi Video" />
-  <meta id="og-desc" property="og:description" content="Tonton, bagikan, dan temukan video inspiratif setiap hari di Seduh Tube." />
-  <meta id="og-url" property="og:url" content="https://sabatriansahata-art.github.io/seduh-tube/" />
-  <meta id="og-image" property="og:image" content="https://images.unsplash.com/photo-1611162617474-5b21e879e113?w=1200&q=80" />
-  <meta property="og:image:width" content="1200" />
-  <meta property="og:image:height" content="630" />
+/* ===== Content ===== */
+.content{margin-left:232px;padding:calc(var(--header-h) + 12px) 24px 60px;max-width:1900px}
+.chips{
+  position:sticky;top:var(--header-h);z-index:30;display:flex;gap:10px;
+  overflow-x:auto;padding:10px 0 14px;background:var(--bg);scrollbar-width:none;
+}
+.chips::-webkit-scrollbar{display:none}
+.chip{
+  padding:7px 14px;border-radius:999px;font-size:13px;white-space:nowrap;
+  background:var(--surface-2);border:1px solid var(--line);
+}
+.chip:hover{background:var(--hover)}
+.chip.active{background:var(--text);color:#141110;border-color:var(--text);font-weight:600}
 
-  <!-- Twitter / X Card -->
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta id="tw-title" name="twitter:title" content="Seduh Tube - Platform Berbagi Video" />
-  <meta id="tw-desc" name="twitter:description" content="Tonton, bagikan, dan temukan video inspiratif setiap hari di Seduh Tube." />
-  <meta id="tw-image" name="twitter:image" content="https://images.unsplash.com/photo-1611162617474-5b21e879e113?w=1200&q=80" />
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(268px,1fr));gap:26px 18px}
+.card{display:block}
+.thumb{
+  position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;
+  display:grid;place-items:center;transition:border-radius .2s ease;
+}
+.card:hover .thumb{border-radius:4px}
+.thumb-emoji{font-size:52px;filter:drop-shadow(0 6px 18px rgba(0,0,0,.45))}
+.badge{
+  position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.82);
+  padding:2px 5px;border-radius:4px;font-size:11px;font-weight:600;
+}
+.meta{display:flex;gap:12px;padding-top:12px}
+.avatar{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto;font-size:17px}
+.title{
+  margin:0 0 4px;font-size:14px;font-weight:600;line-height:1.35;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.channel,.stats{margin:0;color:var(--muted);font-size:12.5px}
+.empty{color:var(--muted);padding:40px 0}
 
-  <!-- Supabase SDK v2 -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+/* ===== Watch ===== */
+.watch{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:26px;align-items:start}
+.player{position:relative;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#000}
+.player-art{position:absolute;inset:0;display:grid;place-items:center;font-size:80px}
+.player-overlay{
+  position:absolute;inset:0;display:grid;place-items:center;cursor:pointer;
+  background:radial-gradient(circle at 50% 50%,rgba(0,0,0,.2),rgba(0,0,0,.55));
+}
+.player-overlay.hidden{display:none}
+.big-play{
+  width:74px;height:74px;border-radius:50%;display:grid;place-items:center;
+  font-size:26px;color:#1a1208;background:rgba(240,160,75,.95);
+  box-shadow:0 10px 30px rgba(0,0,0,.5);
+}
+.player-ui{
+  position:absolute;left:0;right:0;bottom:0;padding-bottom:6px;
+  background:linear-gradient(transparent,rgba(0,0,0,.78));
+}
+.progress{position:relative;height:16px;display:flex;align-items:center;margin:0 10px;cursor:pointer}
+.progress::before{content:"";position:absolute;left:0;right:0;height:4px;border-radius:2px;background:rgba(255,255,255,.28)}
+.progress-fill{position:relative;height:4px;width:0;border-radius:2px;background:var(--accent)}
+.progress-dot{
+  position:absolute;top:50%;left:0;width:12px;height:12px;border-radius:50%;
+  background:var(--accent);transform:translate(-50%,-50%);opacity:0;transition:opacity .15s;
+}
+.player:hover .progress-dot{opacity:1}
+.controls{display:flex;align-items:center;gap:12px;padding:2px 12px 4px;font-size:13px}
+.controls button{font-size:15px}
+.spacer{flex:1}
+.quality{font-size:11px;border:1px solid rgba(255,255,255,.4);padding:1px 6px;border-radius:4px}
+.watch-title{font-size:20px;font-weight:700;line-height:1.3;margin:16px 0 12px}
+.watch-meta{
+  display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;
+  padding-bottom:14px;border-bottom:1px solid var(--line);
+}
+.chan{display:flex;align-items:center;gap:12px}
+.avatar.big{width:42px;height:42px;font-size:19px}
+.chan-name{margin:0;font-weight:600}
+.chan-subs{margin:0;color:var(--muted);font-size:12px}
+.btn{
+  padding:9px 16px;border-radius:999px;font-size:13px;font-weight:700;
+  background:var(--accent);color:#1a1208;
+}
+.btn:hover{filter:brightness(1.07)}
+.btn.ghost{background:var(--surface-2);color:var(--text);border:1px solid var(--line)}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.pill{background:var(--surface-2);border:1px solid var(--line);padding:8px 14px;border-radius:999px;font-size:13px}
+.pill:hover{background:var(--hover)}
+.pill.on{background:var(--accent-soft);border-color:var(--accent);color:#ffd9a8}
+.desc{background:var(--surface);border-radius:12px;padding:14px 16px;margin-top:14px;font-size:13.5px;line-height:1.6}
+.desc-stats{margin:0 0 6px;font-weight:600}
+.desc p{margin:0 0 8px}
+.desc-tags{margin:0;color:var(--accent)}
 
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: #09090b; color: #f4f4f5; min-height: 100vh; }
-    body.light-theme { background: #f9fafb; color: #111827; }
-    body.light-theme header { background: rgba(255,255,255,0.95); border-bottom-color: #e5e7eb; }
-    body.light-theme .brand span { color: #111827; }
-    body.light-theme .search-box input,
-    body.light-theme .box,
-    body.light-theme .desc-box,
-    body.light-theme .profile-banner,
-    body.light-theme .dropdown-menu { background: #ffffff; color: #111827; border-color: #e5e7eb; }
-    body.light-theme .field input,
-    body.light-theme .field textarea,
-    body.light-theme .comment-box input { background: #f3f4f6; color: #111827; border-color: #d1d5db; }
-    body.light-theme .btn-dark { background: #e5e7eb; color: #111827; }
-    body.light-theme .btn-dark:hover { background: #d1d5db; }
-    body.light-theme .dropdown-item:hover { background: #f3f4f6; }
+.comments{margin-top:26px}
+.comments h2{font-size:16px;margin:0 0 14px}
+.comment-form{display:flex;gap:10px;align-items:center;margin-bottom:20px}
+.comment-form .avatar{width:34px;height:34px;font-weight:700;color:#1a1208;background:linear-gradient(135deg,#f0a04b,#7a4a18)}
+.comment-form input{
+  flex:1;background:transparent;border:0;border-bottom:1px solid var(--line);
+  padding:8px 2px;outline:none;
+}
+.comment-form input:focus{border-color:var(--accent)}
+.comment{display:flex;gap:12px;margin-bottom:16px}
+.comment .avatar{background:var(--surface-2);border:1px solid var(--line);font-weight:700;font-size:14px}
+.comment p{margin:0 0 3px;font-size:13.5px;line-height:1.5}
+.c-head span{color:var(--muted);font-size:12px;margin-left:6px;font-weight:400}
 
-    a, button { font-family: inherit; }
-    header { position: sticky; top: 0; z-index: 50; background: rgba(9,9,11,0.94); backdrop-filter: blur(10px); border-bottom: 1px solid #27272a; }
-    .nav { max-width: 1240px; margin: auto; padding: 0 16px; height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
-    .brand { font-size: 1.3rem; font-weight: 800; color: #f59e0b; cursor: pointer; background: none; border: none; display: flex; align-items: center; gap: 4px; }
-    .brand span { color: #fff; }
-    .search-box { flex: 1; max-width: 480px; display: flex; }
-    .search-box input { width: 100%; background: #18181b; border: 1px solid #27272a; color: #fff; padding: 8px 16px; border-radius: 99px; outline: none; font-size: 0.9rem; }
-    .search-box input:focus { border-color: #f59e0b; }
+.watch-side .side-title{margin-left:0}
+.mini{display:flex;gap:10px;padding:4px;margin-bottom:12px;border-radius:10px}
+.mini:hover{background:var(--surface)}
+.mini-thumb{
+  position:relative;width:150px;flex:0 0 auto;aspect-ratio:16/9;border-radius:8px;
+  display:grid;place-items:center;font-size:26px;overflow:hidden;
+}
+.mini-info h4{
+  margin:0 0 4px;font-size:13px;font-weight:600;line-height:1.35;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.mini-info p{margin:0;color:var(--muted);font-size:12px}
 
-    .btn { background: #d97706; color: #fff; border: none; padding: 8px 16px; border-radius: 99px; font-weight: 600; cursor: pointer; font-size: 0.86rem; transition: 0.2s; display: inline-flex; align-items: center; gap: 6px; }
-    .btn:hover { background: #f59e0b; }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-dark { background: #27272a; color: #f4f4f5; }
-    .btn-dark:hover { background: #3f3f46; }
-    .btn-pill { border: 1px solid #3f3f46; background: transparent; color: inherit; padding: 6px 14px; border-radius: 99px; font-size: 0.82rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
-    .btn-pill:hover { border-color: #f59e0b; color: #fbbf24; }
-    .btn-google { width: 100%; background: #fff; color: #18181b; border: 1px solid #d4d4d8; padding: 11px 18px; border-radius: 99px; font-weight: 700; cursor: pointer; font-size: 0.9rem; display: flex; align-items: center; justify-content: center; gap: 10px; transition: 0.2s; }
-    .btn-google:hover { background: #f4f4f5; }
-    .btn-liked { background: #f59e0b; color: #09090b; }
+/* ===== Modal & toast ===== */
+.modal{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:18px;background:rgba(0,0,0,.72)}
+.modal[hidden]{display:none}
+.modal-card{
+  width:min(520px,100%);max-height:90vh;overflow:auto;padding:20px;
+  background:var(--surface);border:1px solid var(--line);border-radius:16px;
+}
+.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.modal-head h2{margin:0;font-size:18px}
+#upload-form label{display:block;margin-bottom:12px;font-size:12.5px;color:var(--muted)}
+#upload-form input,#upload-form select,#upload-form textarea{
+  width:100%;margin-top:6px;padding:10px 12px;color:var(--text);outline:none;
+  background:var(--bg);border:1px solid var(--line);border-radius:10px;
+}
+#upload-form input:focus,#upload-form textarea:focus,#upload-form select:focus{border-color:var(--accent)}
+#upload-form .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:6px}
+.toast{
+  position:fixed;left:50%;bottom:28px;z-index:90;padding:10px 18px;border-radius:999px;
+  background:var(--accent);color:#1a1208;font-weight:600;
+  opacity:0;transform:translate(-50%,20px);pointer-events:none;transition:.25s ease;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
 
-    .divider { display: flex; align-items: center; text-align: center; color: #71717a; font-size: 0.8rem; margin: 18px 0; }
-    .divider::before, .divider::after { content: ''; flex: 1; border-bottom: 1px solid #27272a; }
-    .divider span { padding: 0 10px; }
-
-    /* Dropdown Akun ala Gambar */
-    .account-wrap { position: relative; }
-    .avatar-btn { width: 36px; height: 36px; border-radius: 50%; background: #f59e0b; color: #09090b; font-weight: 800; font-size: 0.92rem; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-    .avatar-btn img { width: 100%; height: 100%; object-fit: cover; }
-    .dropdown-menu { position: absolute; right: 0; top: 44px; width: 280px; background: #18181b; border: 1px solid #27272a; border-radius: 14px; box-shadow: 0 14px 32px rgba(0,0,0,0.55); display: none; z-index: 100; overflow: hidden; }
-    .dropdown-menu.open { display: block; }
-    .dropdown-head { padding: 14px 16px; border-bottom: 1px solid #27272a; display: flex; align-items: center; gap: 12px; }
-    .dropdown-avatar { width: 42px; height: 42px; border-radius: 50%; background: #27272a; color: #fbbf24; font-weight: 800; display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; }
-    .dropdown-avatar img { width: 100%; height: 100%; object-fit: cover; }
-    .dropdown-name { font-size: 0.95rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .dropdown-handle { font-size: 0.78rem; color: #a1a1aa; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .dropdown-link { display: inline-block; font-size: 0.8rem; color: #60a5fa; text-decoration: none; margin-top: 3px; cursor: pointer; background: none; border: none; padding: 0; }
-    .dropdown-group { padding: 6px 0; border-bottom: 1px solid #27272a; }
-    .dropdown-group:last-child { border-bottom: none; }
-    .dropdown-item { width: 100%; background: none; border: none; color: inherit; padding: 10px 16px; text-align: left; font-size: 0.88rem; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-    .dropdown-item:hover { background: #27272a; }
-
-    /* Banner Profil ala Gambar */
-    .profile-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; background: #18181b; border: 1px solid #27272a; border-radius: 16px; padding: 20px; margin-bottom: 24px; }
-    .profile-left { display: flex; align-items: center; gap: 18px; }
-    .profile-photo { width: 84px; height: 84px; border-radius: 50%; background: #27272a; border: 2px solid #f59e0b; display: flex; align-items: center; justify-content: center; font-size: 2rem; font-weight: 800; color: #fbbf24; overflow: hidden; flex-shrink: 0; }
-    .profile-photo img { width: 100%; height: 100%; object-fit: cover; }
-    .profile-title { font-size: 1.5rem; font-weight: 800; }
-    .profile-sub { font-size: 0.85rem; color: #a1a1aa; margin-top: 3px; }
-    .profile-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-
-    .section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
-    .section-title { font-size: 1.15rem; font-weight: 800; }
-
-    .container { max-width: 1240px; margin: auto; padding: 22px 16px; }
-    .view { display: none; }
-    .view.active { display: block; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 20px; margin-bottom: 32px; }
-    .card { cursor: pointer; }
-    .thumb { aspect-ratio: 16/9; background: #18181b; border-radius: 12px; overflow: hidden; border: 1px solid #27272a; }
-    .thumb img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.25s; }
-    .card:hover .thumb img { transform: scale(1.04); }
-    .card h2 { font-size: 0.98rem; margin-top: 9px; line-height: 1.35; }
-    .card:hover h2 { color: #fbbf24; }
-    .meta { font-size: 0.8rem; color: #a1a1aa; margin-top: 3px; }
-
-    .box { max-width: 440px; margin: 32px auto; background: #18181b; border: 1px solid #27272a; border-radius: 16px; padding: 24px; }
-    .field { margin-bottom: 14px; }
-    .field label { display: block; font-size: 0.85rem; color: #d4d4d8; margin-bottom: 6px; }
-    .field input, .field textarea { width: 100%; background: #09090b; border: 1px solid #27272a; color: #fff; padding: 10px 12px; border-radius: 8px; outline: none; font-size: 0.92rem; }
-    .field input:focus, .field textarea:focus { border-color: #f59e0b; }
-    .pass-wrap { position: relative; display: flex; align-items: center; }
-    .pass-wrap input { padding-right: 44px; }
-    .eye-btn { position: absolute; right: 10px; background: none; border: none; color: #a1a1aa; cursor: pointer; padding: 4px; display: flex; align-items: center; justify-content: center; }
-    .eye-btn:hover { color: #f59e0b; }
-
-    .alert { padding: 12px 14px; border-radius: 8px; background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.35); color: #fcd34d; font-size: 0.88rem; margin-bottom: 14px; display: none; line-height: 1.45; }
-    .err-card { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.35); color: #fca5a5; padding: 18px; border-radius: 12px; grid-column: 1 / -1; line-height: 1.5; }
-    .player { width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 16px; border: 1px solid #27272a; }
-    .watch-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding-bottom: 14px; border-bottom: 1px solid #27272a; }
-    .desc-box { margin-top: 16px; padding: 16px; background: #18181b; border: 1px solid #27272a; border-radius: 12px; font-size: 0.92rem; white-space: pre-line; }
-    .comment-section { margin-top: 24px; }
-    .comment-box { display: flex; gap: 8px; margin-bottom: 16px; }
-    .comment-box input { flex: 1; background: #18181b; border: 1px solid #27272a; color: #fff; padding: 10px 14px; border-radius: 99px; outline: none; }
-    .comment-item { padding: 12px 0; border-bottom: 1px solid #27272a; }
-    .comment-author { font-size: 0.84rem; font-weight: 700; color: #fbbf24; }
-    .comment-text { font-size: 0.92rem; margin-top: 4px; }
-  </style>
+/* ===== Responsive ===== */
+@media(max-width:1100px){
+  .watch{grid-template-columns:1fr}
+  .mini-thumb{width:130px}
+}
+@media(max-width:900px){
+  .sidebar{transform:translateX(-100%);box-shadow:0 0 40px rgba(0,0,0,.6)}
+  .sidebar.open{transform:none}
+  .content{margin-left:0;padding:calc(var(--header-h) + 8px) 14px 60px}
+  .backdrop{display:none;position:fixed;inset:0;z-index:35;background:rgba(0,0,0,.55)}
+  .backdrop.show{display:block}
+  .topbar-left,.topbar-right{min-width:auto}
+}
+@media(max-width:640px){
+  .brand-name{display:none}
+  .search input{padding:9px 12px;font-size:13px}
+  .grid{grid-template-columns:1fr;gap:20px}
+  .watch-title{font-size:17px}
+  .hide-sm{display:none}
+}
+</style>
 </head>
 <body>
 
-  <!-- NAVBAR -->
-  <header>
-    <div class="nav">
-      <button class="brand" onclick="navigate('home')">Seduh<span>Tube</span></button>
-      <div class="search-box">
-        <input type="text" id="search-input" placeholder="Telusuri" oninput="handleSearch(this.value)" />
-      </div>
-      <div id="nav-actions" style="display:flex;align-items:center;gap:10px;">
-        <button class="btn" onclick="navigate('upload')">+ Buat</button>
-        <div class="account-wrap" id="account-wrap">
-          <button type="button" class="avatar-btn" id="nav-avatar" onclick="toggleDropdown(event)" title="Menu Akun">S</button>
-          <div class="dropdown-menu" id="account-dropdown"></div>
-        </div>
-      </div>
-    </div>
-  </header>
+<header class="topbar">
+  <div class="topbar-left">
+    <button class="icon-btn" id="menu-btn" aria-label="Menu">☰</button>
+    <a class="brand" href="#/">
+      <span class="brand-mark">☕</span>
+      <span class="brand-name">Seduh<span>Tube</span></span>
+    </a>
+  </div>
 
-  <!-- 1. VIEW BERANDA & PROFIL / HISTORI ALA GAMBAR -->
-  <main id="view-home" class="container view active">
-    <section class="profile-banner" id="profile-banner">
-      <div class="profile-left">
-        <div class="profile-photo" id="banner-avatar">S</div>
-        <div>
-          <div class="profile-title" id="banner-name">Seduh Kreator</div>
-          <div class="profile-sub" id="banner-handle">@seduhtube • Channel Anda</div>
-          <div class="profile-actions">
-            <button type="button" class="btn-pill" onclick="navigate('upload')">Studio Unggah</button>
-            <button type="button" class="btn-pill" id="banner-auth-btn" onclick="navigate('login')">Ganti / Masuk Akun</button>
-          </div>
-        </div>
-      </div>
-      <div style="display:flex;gap:8px;">
-        <button type="button" class="btn btn-dark" onclick="toggleTheme()">Ganti Tampilan</button>
-      </div>
+  <form class="search" id="search-form" role="search">
+    <input id="search-input" type="search" placeholder="Cari di Seduh-Tube" autocomplete="off" />
+    <button class="search-btn" type="submit" aria-label="Cari">🔍</button>
+  </form>
+
+  <div class="topbar-right">
+    <button class="icon-btn" id="upload-btn" aria-label="Unggah video" title="Unggah video">＋</button>
+    <button class="icon-btn hide-sm" aria-label="Notifikasi" title="Notifikasi">🔔</button>
+    <div class="avatar-chip" title="Aku">S</div>
+  </div>
+</header>
+
+<div class="shell">
+  <aside class="sidebar" id="sidebar">
+    <nav>
+      <a class="nav-item active" href="#/">🏠 <span>Beranda</span></a>
+      <a class="nav-item" href="#/">⚡ <span>Shorts</span></a>
+      <a class="nav-item" href="#/">📺 <span>Langganan</span></a>
+      <a class="nav-item" href="#/">🕘 <span>Riwayat</span></a>
+      <a class="nav-item" href="#/">🎧 <span>Playlist</span></a>
+      <a class="nav-item" href="#/">👍 <span>Disukai</span></a>
+    </nav>
+    <div class="side-sep"></div>
+    <p class="side-title">Langganan</p>
+    <nav id="subs-list"></nav>
+    <div class="side-sep"></div>
+    <p class="side-note">Demo front-end Seduh-Tube ☕<br>Data tersimpan di browser kamu sendiri.</p>
+  </aside>
+
+  <div class="backdrop" id="backdrop"></div>
+
+  <main class="content">
+    <section id="home-view">
+      <div class="chips" id="chips"></div>
+      <div class="grid" id="grid"></div>
     </section>
-
-    <!-- Bagian Histori -->
-    <section id="history-section">
-      <div class="section-head">
-        <h1 class="section-title">Histori</h1>
-        <button type="button" class="btn-pill" onclick="clearHistory()">Hapus Histori</button>
-      </div>
-      <div id="history-grid" class="grid"></div>
-    </section>
-
-    <!-- Bagian Jelajahi Video -->
-    <section>
-      <div class="section-head">
-        <h2 class="section-title">Video Terbaru</h2>
-      </div>
-      <div id="video-grid" class="grid">
-        <p style="color:#71717a;">Menghubungkan ke server cloud Seduh Tube...</p>
-      </div>
-    </section>
+    <section id="watch-view" hidden></section>
   </main>
+</div>
 
-  <!-- 2. VIEW PEMUTAR VIDEO -->
-  <main id="view-watch" class="container view" style="max-width:960px;">
-    <video id="watch-player" class="player" controls playsinline></video>
-    <h1 id="watch-title" style="font-size:1.5rem;margin-top:16px;"></h1>
-    <div class="watch-bar">
-      <div id="watch-meta" class="meta" style="font-size:0.9rem;color:#fbbf24;margin:0;"></div>
-      <button id="like-btn" class="btn btn-dark" onclick="toggleLike()">Suka (0)</button>
+<div class="modal" id="modal" hidden>
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2>Unggah video</h2>
+      <button id="modal-close" aria-label="Tutup">✕</button>
     </div>
-    <div id="watch-desc" class="desc-box"></div>
-
-    <!-- Komentar -->
-    <div class="comment-section">
-      <h2 style="font-size:1.1rem;margin-bottom:12px;">Komentar</h2>
-      <div class="comment-box">
-        <input type="text" id="comment-input" placeholder="Tulis komentar publik..." />
-        <button class="btn" onclick="postComment()">Kirim</button>
+    <form id="upload-form">
+      <label>Judul video
+        <input name="title" required maxlength="90" placeholder="Contoh: Cara seduh V60 untuk pemula" />
+      </label>
+      <label>Nama channel
+        <input name="channel" required maxlength="40" placeholder="Seduh Manual" />
+      </label>
+      <div class="row">
+        <label>Durasi
+          <input name="dur" required pattern="\d{1,2}:\d{2}" placeholder="10:24" value="10:24" />
+        </label>
+        <label>Emoji thumbnail
+          <input name="emoji" maxlength="4" placeholder="☕" value="☕" />
+        </label>
       </div>
-      <div id="comment-list"></div>
+      <label>Kategori
+        <select name="tag">
+          <option>Kopi</option>
+          <option>Ngoding</option>
+          <option>Vlog</option>
+          <option>Musik</option>
+          <option>Ngonten</option>
+          <option>Review</option>
+          <option>Tutorial</option>
+        </select>
+      </label>
+      <label>Deskripsi
+        <textarea name="desc" rows="3" placeholder="Ceritakan isi videonya..."></textarea>
+      </label>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost" id="modal-cancel">Batal</button>
+        <button type="submit" class="btn">Unggah</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   Seduh-Tube — front-end demo (single file, tanpa library)
+   ============================================================ */
+const $  = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+const esc = s => String(s).replace(/[&<>"']/g, c => (
+  { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]
+));
+
+function fmtNum(n){
+  n = Number(n) || 0;
+  if (n >= 1e6) return (n / 1e6).toFixed(1).replace('.', ',') + ' jt';
+  if (n >= 1e3) return Math.round(n / 1e3) + ' rb';
+  return String(n);
+}
+const fmtViews = n => fmtNum(n) + ' x ditonton';
+
+const toSec   = d => String(d).split(':').reduce((a, b) => a * 60 + (+b || 0), 0);
+const fmtTime = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+
+/* ---------- Data contoh ---------- */
+const GRADS = [
+  'linear-gradient(135deg,#241a12,#5b3a1e 55%,#c07a35)',
+  'linear-gradient(135deg,#12212b,#1e4655 55%,#3f8fa8)',
+  'linear-gradient(135deg,#1e1424,#432a55 55%,#8a5cb0)',
+  'linear-gradient(135deg,#0f1f16,#1f4a2e 55%,#4e9c62)',
+  'linear-gradient(135deg,#2a1216,#5c2229 55%,#b5565f)',
+  'linear-gradient(135deg,#1a1a24,#33344a 55%,#6f7296)',
+  'linear-gradient(135deg,#2b1a0e,#7a4a18 55%,#e0a44c)',
+  'linear-gradient(135deg,#101c22,#24404a 55%,#5f9aa8)'
+];
+
+const VIDEOS = [
+  { id:'v1', title:'Cara Menyeduh Kopi Susu Gula Aren ala Kafe', channel:'Sepulang Ngopi', emoji:'☕', thumb:'🥤', grad:GRADS[0], dur:'12:04', views:245000, age:'3 hari lalu', subs:412000, likes:12400, tags:['Kopi','Tutorial'],
+    desc:'Resep sederhana pakai gula aren cair, espresso rumahan, dan susu segar. Semua takaran dijelaskan di menit ke-4.' },
+  { id:'v2', title:'Review Setup Ngonten Rp5 Juta: Worth It?', channel:'Ngonten Santai', emoji:'🎬', thumb:'🎥', grad:GRADS[1], dur:'18:41', views:88000, age:'1 minggu lalu', subs:156000, likes:5300, tags:['Ngonten','Review'],
+    desc:'Kamera, mic, lampu, dan tripod budget lima juta. Mana yang paling berpengaruh ke kualitas video?' },
+  { id:'v3', title:'Lofi untuk Ngoding — 1 Jam Fokus Tanpa Distraksi', channel:'Seduh Records', emoji:'🎧', thumb:'🎵', grad:GRADS[5], dur:'1:02:10', views:1240000, age:'2 bulan lalu', subs:890000, likes:41000, tags:['Musik'],
+    desc:'Playlist lofi bebas iklan untuk kerja dan belajar. Cocok diputar sambil menyeduh kopi.' },
+  { id:'v4', title:'Vlog: Sehari Jadi Barista di Bandung', channel:'Kopi Jalan', emoji:'🚶', thumb:'🏙️', grad:GRADS[2], dur:'22:18', views:64000, age:'5 hari lalu', subs:98000, likes:3100, tags:['Vlog','Kopi'],
+    desc:'Dari buka kedai jam 6 pagi sampai tutup. Ada obrolan soal latte art dan pelanggan setia.' },
+  { id:'v5', title:'Belajar JavaScript dari Nol dalam 20 Menit', channel:'Kode Kafe', emoji:'💻', thumb:'📜', grad:GRADS[3], dur:'20:33', views:512000, age:'3 minggu lalu', subs:342000, likes:28900, tags:['Ngoding','Tutorial'],
+    desc:'Variabel, fungsi, array, dan DOM dasar. Semua materi ada di repositori yang ditautkan di deskripsi.' },
+  { id:'v6', title:'Latte Art untuk Pemula (Gagal Terus? Ini Rahasianya)', channel:'Barista Rumahan', emoji:'🥛', thumb:'🍶', grad:GRADS[6], dur:'09:47', views:132000, age:'2 hari lalu', subs:74000, likes:8900, tags:['Kopi','Tutorial'],
+    desc:'Tekstur susu, sudut pitcher, dan tinggi tuang. Tiga hal yang bikin rosetta kamu beda.' },
+  { id:'v7', title:'Tour Studio Rumah: Kamar 3x3 Jadi Studio Konten', channel:'Ruang Kecil', emoji:'🏠', thumb:'🛋️', grad:GRADS[7], dur:'15:02', views:298000, age:'1 bulan lalu', subs:210000, likes:15200, tags:['Vlog','Ngonten'],
+    desc:'Penataan cahaya, akustik, dan penyimpanan barang di ruang sempit.' },
+  { id:'v8', title:'Kenapa Video Kamu Sepi? 7 Kesalahan Editing', channel:'Ngonten Santai', emoji:'🎬', thumb:'✂️', grad:GRADS[1], dur:'14:55', views:176000, age:'4 hari lalu', subs:156000, likes:9900, tags:['Ngonten','Tutorial'],
+    desc:'Dari pacing yang terlalu lambat sampai audio yang tidak pernah dinormalisasi.' },
+  { id:'v9', title:'Resep Cold Brew Rumahan yang Nggak Asam', channel:'Seduh Manual', emoji:'🧊', thumb:'🥃', grad:GRADS[0], dur:'07:31', views:78000, age:'6 hari lalu', subs:65000, likes:4200, tags:['Kopi','Tutorial'],
+    desc:'Rasio 1:8, 16 jam di kulkas, dan cara menyaring biar hasilnya bersih.' },
+  { id:'v10', title:'Setup Meja Kerja Minimalis 2026', channel:'Ruang Kecil', emoji:'🏠', thumb:'🖥️', grad:GRADS[5], dur:'11:26', views:342000, age:'2 minggu lalu', subs:210000, likes:18700, tags:['Review','Vlog'],
+    desc:'Monitor tunggal, laci kabel, dan lampu hangat 2700K untuk ruangan kecil.' },
+  { id:'v11', title:'Bikin Website Portfolio 30 Menit Pakai HTML & CSS', channel:'Kode Kafe', emoji:'💻', thumb:'🌐', grad:GRADS[3], dur:'31:08', views:228000, age:'1 minggu lalu', subs:342000, likes:13600, tags:['Ngoding','Tutorial'],
+    desc:'Struktur semantik, CSS grid, dan deploy gratis ke hosting statis.' },
+  { id:'v12', title:'Ngopi Sambil Bahas Startup: Ide Itu Murah?', channel:'Sepulang Ngopi', emoji:'☕', thumb:'📈', grad:GRADS[2], dur:'48:12', views:54000, age:'3 hari lalu', subs:412000, likes:2700, tags:['Vlog','Review'],
+    desc:'Obrolan santai soal validasi ide, modal awal, dan kenapa banyak yang berhenti di bulan ketiga.' }
+];
+
+const DEFAULT_COMMENTS = [
+  { by:'Rani', text:'Ini yang gue cari dari tadi, makasih banget!', at:'2 hari lalu' },
+  { by:'Bagas', text:'Suaranya enak didengar, lanjut bikin seri kayak gini ya.', at:'1 hari lalu' },
+  { by:'Tiara', text:'Langsung gue coba sore ini. Nanti gue kabari hasilnya ☕', at:'10 jam lalu' }
+];
+
+/* ---------- State tersimpan ---------- */
+const STORE_KEY = 'seduhtube.v1';
+let store = { custom:[], likes:{}, subs:{}, comments:{} };
+try {
+  store = Object.assign(store, JSON.parse(localStorage.getItem(STORE_KEY) || '{}'));
+} catch (e) { /* abaikan data rusak */ }
+const save = () => {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {}
+};
+
+const videos = () => [...store.custom, ...VIDEOS];
+const byId   = id => videos().find(v => v.id === id);
+
+/* ---------- Elemen ---------- */
+const homeView  = $('#home-view');
+const watchView = $('#watch-view');
+const grid      = $('#grid');
+const sidebar   = $('#sidebar');
+const backdrop  = $('#backdrop');
+const modal     = $('#modal');
+
+const filters = { q:'', tag:'Semua' };
+const TAGS = ['Semua','Kopi','Ngoding','Vlog','Musik','Ngonten','Review','Tutorial'];
+
+/* ---------- Toast ---------- */
+let toastTimer;
+function toast(msg){
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+/* ---------- Kartu ---------- */
+function cardHTML(v){
+  return `
+  <a class="card" href="#/watch/${encodeURIComponent(v.id)}">
+    <div class="thumb" style="background:${v.grad}">
+      <span class="thumb-emoji">${v.thumb}</span>
+      <span class="badge">${v.dur}</span>
     </div>
-  </main>
-
-  <!-- 3. VIEW LOGIN & REGISTER -->
-  <main id="view-login" class="container view">
-    <div class="box">
-      <h1 style="font-size:1.4rem;margin-bottom:6px;">Masuk / Daftar Seduh Tube</h1>
-      <p class="meta" style="margin-bottom:18px;">Masuk dengan Google atau daftar menggunakan email dan kata sandi (min. 6 karakter).</p>
-      <div id="auth-msg" class="alert"></div>
-
-      <button type="button" class="btn-google" onclick="loginWithGoogle()">
-        <svg width="18" height="18" viewBox="0 0 24 24">
-          <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
-          <path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.1.74-2.51 1.18-4.22 1.18-3.26 0-6.02-2.2-7-5.16H1.01v3.14C3.05 21.2 7.24 24 12 24Z"/>
-          <path fill="#FBBC05" d="M5 14.01c-.25-.74-.39-1.54-.39-2.36s.14-1.62.39-2.36V6.15H1.01C.37 7.43 0 8.87 0 10.39s.37 2.96 1.01 4.24l3.99-3.12Z"/>
-          <path fill="#EA4335" d="M12 4.75c1.79 0 3.41.62 4.68 1.82l3.51-3.51C18.07 1.19 15.3 0 12 0 7.24 0 3.05 2.8 1.01 6.85l3.99 3.14c.98-2.96 3.74-5.24 7-5.24Z"/>
-        </svg>
-        Lanjutkan dengan Google
-      </button>
-
-      <div class="divider"><span>atau dengan email</span></div>
-
-      <div class="field">
-        <label>Email</label>
-        <input type="email" id="auth-email" placeholder="nama@email.com" required />
+    <div class="meta">
+      <div class="avatar" style="background:${v.grad}">${v.emoji}</div>
+      <div>
+        <h3 class="title">${esc(v.title)}</h3>
+        <p class="channel">${esc(v.channel)}</p>
+        <p class="stats">${fmtViews(v.views)} · ${v.age}</p>
       </div>
+    </div>
+  </a>`;
+}
 
-      <div class="field">
-        <label>Kata Sandi</label>
-        <div class="pass-wrap">
-          <input type="password" id="auth-pass" minlength="6" placeholder="Minimal 6 karakter" required />
-          <button type="button" class="eye-btn" onclick="togglePassword()" aria-label="Tampilkan atau sembunyikan kata sandi" title="Tampilkan / Sembunyikan Kata Sandi">
-            <svg id="eye-open" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-              <circle cx="12" cy="12" r="3"></circle>
-            </svg>
-            <svg id="eye-closed" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
-              <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
-              <line x1="1" y1="1" x2="23" y2="23"></line>
-            </svg>
-          </button>
+function miniHTML(v){
+  return `
+  <a class="mini" href="#/watch/${encodeURIComponent(v.id)}">
+    <div class="mini-thumb" style="background:${v.grad}">
+      ${v.thumb}<span class="badge">${v.dur}</span>
+    </div>
+    <div class="mini-info">
+      <h4>${esc(v.title)}</h4>
+      <p>${esc(v.channel)}</p>
+      <p>${fmtViews(v.views)} · ${v.age}</p>
+    </div>
+  </a>`;
+}
+
+/* ---------- Beranda ---------- */
+function renderChips(){
+  $('#chips').innerHTML = TAGS.map(t =>
+    `<button class="chip ${t === filters.tag ? 'active' : ''}" data-tag="${t}">${t}</button>`
+  ).join('');
+}
+
+function renderSubs(){
+  const chans = [...new Set(videos().map(v => v.channel))];
+  $('#subs-list').innerHTML = chans.map(c => {
+    const v = videos().find(x => x.channel === c);
+    return `<a class="nav-item" href="#/" data-channel="${esc(c)}">
+      <span class="avatar" style="width:26px;height:26px;font-size:13px;background:${v.grad}">${v.emoji}</span>
+      <span>${esc(c)}</span>
+    </a>`;
+  }).join('');
+}
+
+function renderHome(){
+  stopPlayer();
+  homeView.hidden = false;
+  watchView.hidden = true;
+  document.title = 'Seduh-Tube — Seduh Tontonanmu';
+
+  const q = filters.q.trim().toLowerCase();
+  const list = videos().filter(v => {
+    const okTag = filters.tag === 'Semua' || v.tags.includes(filters.tag);
+    const hay = [v.title, v.channel, ...v.tags].join(' ').toLowerCase();
+    return okTag && (!q || hay.includes(q));
+  });
+
+  grid.innerHTML = list.length
+    ? list.map(cardHTML).join('')
+    : `<p class="empty">Tidak ada video yang cocok. Coba kata kunci lain ☕</p>`;
+}
+
+/* ---------- Player tiruan ---------- */
+let player = { sec:0, dur:0, playing:false, timer:null };
+let currentPlayer = null;
+
+function stopPlayer(){
+  if (player.timer) clearInterval(player.timer);
+  player = { sec:0, dur:0, playing:false, timer:null };
+  currentPlayer = null;
+}
+
+function setupPlayer(v){
+  const el = id => watchView.querySelector(id);
+  const fill = el('#progress-fill');
+  const dot  = el('#progress-dot');
+  const label = el('#time-label');
+  const overlay = el('#player-overlay');
+  const overlayBtn = el('#big-play');
+  const toggle = el('#play-toggle');
+  const playerEl = el('#player');
+
+  player = { sec:0, dur: Math.max(toSec(v.dur), 1), playing:false, timer:null };
+
+  function paint(){
+    const p = player.dur ? player.sec / player.dur : 0;
+    fill.style.width = (p * 100) + '%';
+    dot.style.left = (p * 100) + '%';
+    label.textContent = fmtTime(player.sec) + ' / ' + v.dur;
+  }
+  function setPlay(on){
+    player.playing = on;
+    overlay.classList.toggle('hidden', on);
+    toggle.textContent = on ? '⏸' : '▶';
+    if (overlayBtn) overlayBtn.textContent = '▶';
+  }
+  function togglePlay(){ setPlay(!player.playing); }
+  function seek(ratio){
+    player.sec = Math.min(player.dur, Math.max(0, Math.round(ratio * player.dur)));
+    paint();
+  }
+
+  player.timer = setInterval(() => {
+    if (!player.playing) return;
+    player.sec++;
+    if (player.sec >= player.dur) { player.sec = player.dur; setPlay(false); }
+    paint();
+  }, 1000);
+
+  currentPlayer = { toggle: togglePlay, seek };
+
+  overlay.addEventListener('click', togglePlay);
+  toggle.addEventListener('click', e => { e.stopPropagation(); togglePlay(); });
+
+  playerEl.addEventListener('click', e => {
+    if (e.target.closest('.controls') || e.target.closest('.progress')) return;
+    togglePlay();
+  });
+
+  el('#progress').addEventListener('click', e => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    seek((e.clientX - rect.left) / rect.width);
+  });
+
+  el('#fs-btn').addEventListener('click', () => {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (playerEl.requestFullscreen) playerEl.requestFullscreen();
+    else toast('Browser ini belum mendukung mode layar penuh');
+  });
+
+  paint();
+}
+
+/* ---------- Halaman tonton ---------- */
+function commentNode(c){
+  return `<div class="comment">
+    <div class="avatar">${esc((c.by || 'A')[0].toUpperCase())}</div>
+    <div>
+      <p class="c-head"><b>${esc(c.by)}</b><span>${esc(c.at || 'baru saja')}</span></p>
+      <p>${esc(c.text)}</p>
+    </div>
+  </div>`;
+}
+
+function renderComments(id){
+  const list = store.comments[id] || DEFAULT_COMMENTS;
+  const box = watchView.querySelector('.comment-list');
+  const head = watchView.querySelector('.comments h2');
+  if (!box || !head) return;
+  head.textContent = list.length + ' Komentar';
+  box.innerHTML = list.map(commentNode).join('');
+}
+
+function renderWatch(id){
+  const v = byId(id);
+  if (!v) { location.hash = '#/'; return; }
+
+  const liked  = !!store.likes[v.id];
+  const subbed = !!store.subs[v.channel];
+  const comments = store.comments[v.id] || DEFAULT_COMMENTS;
+
+  homeView.hidden = true;
+  watchView.hidden = false;
+  document.title = v.title + ' — Seduh-Tube';
+
+  watchView.innerHTML = `
+  <div class="watch">
+    <div class="watch-main">
+      <div class="player" id="player">
+        <div class="player-art" style="background:${v.grad}"><span>${v.thumb}</span></div>
+        <div class="player-overlay" id="player-overlay">
+          <button class="big-play" id="big-play" aria-label="Putar">▶</button>
         </div>
-      </div>
-
-      <div style="display:flex;gap:10px;margin-top:16px;">
-        <button class="btn" style="flex:1;padding:11px;" onclick="handleAuth('login')">Masuk</button>
-        <button class="btn btn-dark" style="flex:1;padding:11px;" onclick="handleAuth('register')">Daftar Baru</button>
-      </div>
-    </div>
-  </main>
-
-  <!-- 4. VIEW UPLOAD VIDEO -->
-  <main id="view-upload" class="container view">
-    <div class="box" style="max-width:560px;">
-      <h1 style="font-size:1.4rem;margin-bottom:16px;">Seduh Studio — Unggah Video</h1>
-      <div id="up-msg" class="alert"></div>
-      <form id="upload-form">
-        <div class="field"><label>Judul Video</label><input type="text" id="up-title" maxlength="120" required /></div>
-        <div class="field"><label>Deskripsi (SEO & Open Graph)</label><textarea id="up-desc" rows="4"></textarea></div>
-        <div class="field"><label>Gambar Thumbnail (JPG/PNG/WebP)</label><input type="file" id="up-thumb" accept="image/*" required /></div>
-        <div class="field"><label>File Video (MP4/WebM)</label><input type="file" id="up-file" accept="video/mp4,video/webm" required /></div>
-        <button type="submit" id="up-btn" class="btn" style="width:100%;padding:12px;">Publikasikan Video</button>
-      </form>
-    </div>
-  </main>
-
-  <!-- 5. VIEW HALAMAN 404 -->
-  <main id="view-404" class="container view" style="text-align:center;padding:80px 16px;">
-    <div style="font-size:4.5rem;font-weight:900;color:#f59e0b;">404</div>
-    <h1 style="font-size:1.6rem;margin-top:8px;">Video atau Halaman Tidak Ditemukan</h1>
-    <p class="meta" style="max-width:440px;margin:10px auto 24px;">
-      Tautan yang Anda buka tidak valid, sudah dihapus, atau tidak tersedia di Seduh Tube.
-    </p>
-    <button class="btn" onclick="navigate('home')">Kembali ke Beranda</button>
-  </main>
-
-  <script>
-    // ==========================================
-    // KONFIGURASI SUPABASE TERINTEGRASI
-    // ==========================================
-    const SUPABASE_URL = 'https://zzhytqefacltpbuxojvm.supabase.co';
-    const SUPABASE_ANON_KEY = 'sb_publishable_gLnAQdfSi1Fx9p97EW_UHQ_FSoyy2L4';
-
-    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
-    let currentVideoId = null;
-    let currentVideoSlug = null;
-    let allVideosCache = [];
-
-    function escapeHtml(str = '') {
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
-    }
-
-    function togglePassword() {
-      const input = document.getElementById('auth-pass');
-      const eyeOpen = document.getElementById('eye-open');
-      const eyeClosed = document.getElementById('eye-closed');
-      if (input.type === 'password') {
-        input.type = 'text';
-        eyeOpen.style.display = 'none';
-        eyeClosed.style.display = 'block';
-      } else {
-        input.type = 'password';
-        eyeOpen.style.display = 'block';
-        eyeClosed.style.display = 'none';
-      }
-    }
-
-    function toggleTheme() {
-      const isLight = document.body.classList.toggle('light-theme');
-      localStorage.setItem('seduh_theme', isLight ? 'light' : 'dark');
-    }
-
-    function toggleDropdown(e) {
-      e.stopPropagation();
-      document.getElementById('account-dropdown').classList.toggle('open');
-    }
-
-    document.addEventListener('click', () => {
-      const dd = document.getElementById('account-dropdown');
-      if (dd) dd.classList.remove('open');
-    });
-
-    function updateSeoAndOg({ title, description, url, image }) {
-      const cleanDesc = (description || 'Tonton video di Seduh Tube.').slice(0, 160);
-      document.title = title;
-      document.getElementById('meta-desc').setAttribute('content', cleanDesc);
-      document.getElementById('meta-canonical').setAttribute('href', url);
-      document.getElementById('og-title').setAttribute('content', title);
-      document.getElementById('og-desc').setAttribute('content', cleanDesc);
-      document.getElementById('og-url').setAttribute('content', url);
-      document.getElementById('tw-title').setAttribute('content', title);
-      document.getElementById('tw-desc').setAttribute('content', cleanDesc);
-      if (image) {
-        document.getElementById('og-image').setAttribute('content', image);
-        document.getElementById('tw-image').setAttribute('content', image);
-      }
-    }
-
-    async function renderAccountUI() {
-      const { data: { session } } = await sb.auth.getSession();
-      const user = session?.user;
-      const email = user?.email || '';
-      const displayName = user?.user_metadata?.full_name || user?.user_metadata?.name || (email ? email.split('@')[0] : 'Seduh Kreator');
-      const handle = '@' + displayName.toLowerCase().replace(/[^a-z0-9_]/g, '') || '@seduhtube';
-      const avatarUrl = user?.user_metadata?.avatar_url || '';
-      const initial = displayName.charAt(0).toUpperCase() || 'S';
-
-      const avatarContent = avatarUrl
-        ? `<img src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(displayName)}" />`
-        : escapeHtml(initial);
-
-      document.getElementById('nav-avatar').innerHTML = avatarContent;
-      document.getElementById('banner-avatar').innerHTML = avatarContent;
-      document.getElementById('banner-name').textContent = displayName;
-      document.getElementById('banner-handle').textContent = user ? `${handle} • ${email}` : 'Masuk untuk menyinkronkan profil & unggah video';
-      document.getElementById('banner-auth-btn').textContent = user ? 'Ganti akun' : 'Masuk / Daftar';
-
-      const dd = document.getElementById('account-dropdown');
-      dd.innerHTML = `
-        <div class="dropdown-head">
-          <div class="dropdown-avatar">${avatarContent}</div>
-          <div style="min-width:0;">
-            <div class="dropdown-name">${escapeHtml(displayName)}</div>
-            <div class="dropdown-handle">${escapeHtml(user ? email : 'Belum masuk')}</div>
-            <button type="button" class="dropdown-link" onclick="navigate('home')">Lihat channel Anda</button>
+        <div class="player-ui">
+          <div class="progress" id="progress">
+            <div class="progress-fill" id="progress-fill"></div>
+            <div class="progress-dot" id="progress-dot"></div>
+          </div>
+          <div class="controls">
+            <button id="play-toggle" aria-label="Putar atau jeda">▶</button>
+            <span class="time" id="time-label">0:00 / ${v.dur}</span>
+            <span class="spacer"></span>
+            <span class="quality">Seduh 1080p</span>
+            <button id="fs-btn" aria-label="Layar penuh">⛶</button>
           </div>
         </div>
-        <div class="dropdown-group">
-          <button type="button" class="dropdown-item" onclick="navigate('login')">
-            <span>Ganti akun</span><span>›</span>
-          </button>
-          ${user ? `
-            <button type="button" class="dropdown-item" onclick="logoutUser()">
-              <span>Logout</span><span>→</span>
-            </button>
-          ` : `
-            <button type="button" class="dropdown-item" onclick="navigate('login')">
-              <span>Masuk / Daftar</span><span>→</span>
-            </button>
-          `}
-        </div>
-        <div class="dropdown-group">
-          <button type="button" class="dropdown-item" onclick="navigate('upload')">
-            <span>Seduh Studio</span><span>+</span>
-          </button>
-          <button type="button" class="dropdown-item" onclick="toggleTheme()">
-            <span>Tampilan: Tema perangkat</span><span>›</span>
-          </button>
-        </div>
-      `;
-      return session;
-    }
+      </div>
 
-    async function logoutUser() {
-      await sb.auth.signOut();
-      await renderAccountUI();
-      navigate('home');
-    }
+      <h1 class="watch-title">${esc(v.title)}</h1>
 
-    async function loginWithGoogle() {
-      const msg = document.getElementById('auth-msg');
-      msg.style.display = 'block';
-      msg.textContent = 'Mengalihkan ke halaman login Google...';
-
-      const redirectUrl = window.location.origin + window.location.pathname;
-      const { error } = await sb.auth.signInWithOAuth({
-        provider: 'google',
-        options: { redirectTo: redirectUrl }
-      });
-
-      if (error) {
-        msg.textContent = 'Gagal masuk dengan Google: ' + error.message;
-      }
-    }
-
-    function saveToHistory(video) {
-      if (!video || !video.slug) return;
-      const list = getHistory().filter(item => item.slug !== video.slug);
-      list.unshift({
-        slug: video.slug,
-        title: video.title,
-        thumbnail_url: video.thumbnail_url,
-        views: video.views || 0
-      });
-      localStorage.setItem('seduh_history', JSON.stringify(list.slice(0, 12)));
-      renderHistory();
-    }
-
-    function getHistory() {
-      try {
-        return JSON.parse(localStorage.getItem('seduh_history') || '[]');
-      } catch {
-        return [];
-      }
-    }
-
-    function clearHistory() {
-      localStorage.removeItem('seduh_history');
-      renderHistory();
-    }
-
-    function renderHistory() {
-      const grid = document.getElementById('history-grid');
-      const items = getHistory();
-      if (!items.length) {
-        grid.innerHTML = `<p class="meta">Belum ada histori tontonan. Klik video di bawah untuk mulai menonton.</p>`;
-        return;
-      }
-      grid.innerHTML = items.map(v => `
-        <div class="card" onclick="navigate('watch', '${escapeHtml(v.slug)}')">
-          <div class="thumb"><img src="${escapeHtml(v.thumbnail_url)}" alt="${escapeHtml(v.title)}" loading="lazy" /></div>
-          <h2>${escapeHtml(v.title)}</h2>
-          <div class="meta">${Number(v.views).toLocaleString('id-ID')}x ditonton</div>
-        </div>
-      `).join('');
-    }
-
-    async function navigate(route, param = '') {
-      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-      const player = document.getElementById('watch-player');
-      if (player) player.pause();
-
-      if (route === 'home') {
-        history.pushState({}, '', window.location.pathname);
-        document.getElementById('view-home').classList.add('active');
-        updateSeoAndOg({
-          title: 'Seduh Tube - Platform Berbagi Video',
-          description: 'Tonton, bagikan, dan temukan video inspiratif setiap hari di Seduh Tube.',
-          url: window.location.href
-        });
-        renderHistory();
-        loadVideos(document.getElementById('search-input').value);
-      } else if (route === 'watch') {
-        history.pushState({}, '', `?v=${encodeURIComponent(param)}`);
-        await openWatchPage(param);
-      } else if (route === 'login') {
-        history.pushState({}, '', '?page=login');
-        document.getElementById('view-login').classList.add('active');
-        updateSeoAndOg({ title: 'Masuk / Daftar | Seduh Tube', description: 'Masuk atau daftar akun Seduh Tube.', url: window.location.href });
-      } else if (route === 'upload') {
-        const session = await renderAccountUI();
-        if (!session) return navigate('login');
-        history.pushState({}, '', '?page=upload');
-        document.getElementById('view-upload').classList.add('active');
-        updateSeoAndOg({ title: 'Unggah Video | Seduh Tube', description: 'Unggah video baru ke Seduh Tube.', url: window.location.href });
-      } else {
-        document.getElementById('view-404').classList.add('active');
-        updateSeoAndOg({ title: '404 - Halaman Tidak Ditemukan | Seduh Tube', description: 'Halaman tidak ditemukan.', url: window.location.href });
-      }
-    }
-
-    function handleSearch(val) {
-      if (!document.getElementById('view-home').classList.contains('active')) {
-        navigate('home');
-      }
-      loadVideos(val);
-    }
-
-    async function loadVideos(searchQuery = '') {
-      const grid = document.getElementById('video-grid');
-
-      let query = sb
-        .from('videos')
-        .select('slug, title, thumbnail_url, views, profiles!videos_user_id_fkey(username)')
-        .order('created_at', { ascending: false });
-
-      if (searchQuery.trim()) {
-        query = query.ilike('title', `%${searchQuery.trim()}%`);
-      }
-
-      const { data: videos, error } = await query;
-
-      if (error) {
-        grid.innerHTML = `
-          <div class="err-card">
-            <strong>Koneksi Database Ditolak (${escapeHtml(error.code || 'ERROR')}):</strong> ${escapeHtml(error.message)}
-          </div>`;
-        return;
-      }
-
-      allVideosCache = videos || [];
-      if (!videos || videos.length === 0) {
-        grid.innerHTML = `<p class="meta">Belum ada video di Seduh Tube—klik <strong>+ Buat</strong> untuk mengunggah video pertama Anda.</p>`;
-        return;
-      }
-
-      grid.innerHTML = videos.map(v => {
-        const author = Array.isArray(v.profiles) ? v.profiles[0]?.username : v.profiles?.username;
-        return `
-          <div class="card" onclick="navigate('watch', '${escapeHtml(v.slug)}')">
-            <div class="thumb"><img src="${escapeHtml(v.thumbnail_url)}" alt="${escapeHtml(v.title)}" loading="lazy" /></div>
-            <h2>${escapeHtml(v.title)}</h2>
-            <div class="meta">${escapeHtml(author || 'Kreator Seduh')} • ${Number(v.views).toLocaleString('id-ID')}x ditonton</div>
+      <div class="watch-meta">
+        <div class="chan">
+          <div class="avatar big" style="background:${v.grad}">${v.emoji}</div>
+          <div>
+            <p class="chan-name">${esc(v.channel)}</p>
+            <p class="chan-subs">${fmtNum(v.subs)} pelanggan</p>
           </div>
-        `;
-      }).join('');
+          <button class="btn ${subbed ? 'ghost' : ''}" id="sub-btn">
+            ${subbed ? 'Berhenti langganan' : 'Langganan'}
+          </button>
+        </div>
+        <div class="actions">
+          <button class="pill ${liked ? 'on' : ''}" id="like-btn">👍 ${fmtNum(v.likes + (liked ? 1 : 0))}</button>
+          <button class="pill" id="share-btn">↗ Bagikan</button>
+          <button class="pill" id="save-btn">🔖 Simpan</button>
+        </div>
+      </div>
+
+      <div class="desc">
+        <p class="desc-stats">${fmtViews(v.views)} · ${v.age}</p>
+        <p>${esc(v.desc)}</p>
+        <p class="desc-tags">${v.tags.map(t => '#' + t.replace(/\s+/g, '')).join(' ')}</p>
+      </div>
+
+      <section class="comments">
+        <h2>${comments.length} Komentar</h2>
+        <form class="comment-form" id="comment-form">
+          <div class="avatar">S</div>
+          <input name="text" required maxlength="240" placeholder="Tambah komentar santai..." />
+          <button class="btn" type="submit">Kirim</button>
+        </form>
+        <div class="comment-list">${comments.map(commentNode).join('')}</div>
+      </section>
+    </div>
+
+    <aside class="watch-side">
+      <p class="side-title">Berikutnya</p>
+      ${videos().filter(x => x.id !== v.id).slice(0, 8).map(miniHTML).join('')}
+    </aside>
+  </div>`;
+
+  window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
+  closeSidebar();
+  setupPlayer(v);
+
+  /* Aksi: suka */
+  const likeBtn = watchView.querySelector('#like-btn');
+  likeBtn.addEventListener('click', () => {
+    store.likes[v.id] = !store.likes[v.id];
+    save();
+    const on = store.likes[v.id];
+    likeBtn.classList.toggle('on', on);
+    likeBtn.textContent = '👍 ' + fmtNum(v.likes + (on ? 1 : 0));
+    toast(on ? 'Kamu menyukai video ini' : 'Batal menyukai');
+  });
+
+  /* Aksi: langganan */
+  const subBtn = watchView.querySelector('#sub-btn');
+  subBtn.addEventListener('click', () => {
+    store.subs[v.channel] = !store.subs[v.channel];
+    save();
+    const on = store.subs[v.channel];
+    subBtn.textContent = on ? 'Berhenti langganan' : 'Langganan';
+    subBtn.classList.toggle('ghost', on);
+    toast(on ? 'Berlangganan ' + v.channel : 'Berhenti berlangganan');
+  });
+
+  /* Aksi: bagikan & simpan */
+  watchView.querySelector('#share-btn').addEventListener('click', async () => {
+    const url = location.href;
+    try {
+      await navigator.clipboard.writeText(url);
+      toast('Tautan video disalin');
+    } catch (e) {
+      toast('Salin manual: ' + url);
     }
+  });
+  watchView.querySelector('#save-btn').addEventListener('click', () => toast('Video disimpan ke daftar tonton'));
 
-    async function openWatchPage(slug) {
-      if (!/^[a-z0-9-]+$/.test(slug)) {
-        document.getElementById('view-404').classList.add('active');
-        return;
-      }
+  /* Komentar */
+  const form = watchView.querySelector('#comment-form');
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const text = form.text.value.trim();
+    if (!text) return;
+    const list = store.comments[v.id] ? store.comments[v.id].slice() : DEFAULT_COMMENTS.slice();
+    list.unshift({ by:'Saya', text, at:'baru saja' });
+    store.comments[v.id] = list;
+    save();
+    form.reset();
+    renderComments(v.id);
+    toast('Komentar ditambahkan');
+  });
+}
 
-      const { data: video } = await sb
-        .from('videos')
-        .select('id, slug, title, description, video_url, thumbnail_url, views, profiles!videos_user_id_fkey(username)')
-        .eq('slug', slug)
-        .single();
+/* ---------- Router ---------- */
+function route(){
+  const m = location.hash.match(/^#\/watch\/(.+)$/);
+  if (m) renderWatch(decodeURIComponent(m[1]));
+  else renderHome();
+}
 
-      if (!video) {
-        document.getElementById('view-404').classList.add('active');
-        updateSeoAndOg({ title: '404 - Video Tidak Ditemukan | Seduh Tube', description: 'Video tidak ditemukan.', url: window.location.href });
-        return;
-      }
+/* ---------- Sidebar mobile ---------- */
+const openSidebar = () => { sidebar.classList.add('open'); backdrop.classList.add('show'); };
+const closeSidebar = () => { sidebar.classList.remove('open'); backdrop.classList.remove('show'); };
 
-      currentVideoId = video.id;
-      currentVideoSlug = slug;
+$('#menu-btn').addEventListener('click', () => {
+  sidebar.classList.contains('open') ? closeSidebar() : openSidebar();
+});
+backdrop.addEventListener('click', closeSidebar);
 
-      await sb.rpc('increment_views', { video_slug: slug });
-      saveToHistory({ ...video, views: video.views + 1 });
+/* ---------- Pencarian & chip ---------- */
+$('#search-form').addEventListener('submit', e => {
+  e.preventDefault();
+  filters.q = $('#search-input').value;
+  if (location.hash && location.hash !== '#/') location.hash = '#/';
+  else renderHome();
+});
 
-      const author = Array.isArray(video.profiles) ? video.profiles[0]?.username : video.profiles?.username;
-      const player = document.getElementById('watch-player');
-      player.src = video.video_url;
-      player.poster = video.thumbnail_url;
-      document.getElementById('watch-title').textContent = video.title;
-      document.getElementById('watch-meta').textContent = `${author || 'Kreator Seduh'} • ${Number(video.views + 1).toLocaleString('id-ID')}x ditonton`;
-      document.getElementById('watch-desc').textContent = video.description || 'Tidak ada deskripsi untuk video ini.';
+$('#chips').addEventListener('click', e => {
+  const chip = e.target.closest('.chip');
+  if (!chip) return;
+  filters.tag = chip.dataset.tag;
+  renderChips();
+  renderHome();
+});
 
-      document.getElementById('view-watch').classList.add('active');
-      updateSeoAndOg({
-        title: `${video.title} | Seduh Tube`,
-        description: video.description || `Tonton ${video.title} di Seduh Tube.`,
-        url: window.location.href,
-        image: video.thumbnail_url
-      });
+$('#subs-list').addEventListener('click', e => {
+  const item = e.target.closest('[data-channel]');
+  if (!item) return;
+  e.preventDefault();
+  filters.q = item.dataset.channel;
+  filters.tag = 'Semua';
+  $('#search-input').value = item.dataset.channel;
+  renderChips();
+  if (location.hash && location.hash !== '#/') location.hash = '#/';
+  else renderHome();
+  closeSidebar();
+});
 
-      await refreshLikes();
-      await loadComments();
-    }
+/* ---------- Unggah video ---------- */
+const openModal = () => { modal.hidden = false; setTimeout(() => $('#upload-form [name=title]').focus(), 30); };
+const closeModal = () => { modal.hidden = true; };
 
-    async function refreshLikes() {
-      if (!currentVideoId) return;
-      const { count } = await sb.from('video_likes').select('*', { count: 'exact', head: true }).eq('video_id', currentVideoId);
-      const { data: { session } } = await sb.auth.getSession();
-      let liked = false;
-      if (session) {
-        const { data } = await sb.from('video_likes').select('video_id').eq('video_id', currentVideoId).eq('user_id', session.user.id).maybeSingle();
-        liked = !!data;
-      }
-      const btn = document.getElementById('like-btn');
-      btn.textContent = `${liked ? 'Disukai' : 'Suka'} (${count || 0})`;
-      btn.className = liked ? 'btn btn-liked' : 'btn btn-dark';
-    }
+$('#upload-btn').addEventListener('click', openModal);
+$('#modal-close').addEventListener('click', closeModal);
+$('#modal-cancel').addEventListener('click', closeModal);
+modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) closeModal(); });
 
-    async function toggleLike() {
-      const { data: { session } } = await sb.auth.getSession();
-      if (!session) return navigate('login');
+$('#upload-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.target;
+  const emoji = f.emoji.value.trim() || '☕';
+  const dur = f.dur.value.trim() || '10:00';
+  if (!/^\d{1,2}:\d{2}$/.test(dur)) { toast('Format durasi harus mm:ss'); return; }
 
-      const { data: existing } = await sb.from('video_likes').select('video_id').eq('video_id', currentVideoId).eq('user_id', session.user.id).maybeSingle();
-      if (existing) {
-        await sb.from('video_likes').delete().eq('video_id', currentVideoId).eq('user_id', session.user.id);
-      } else {
-        await sb.from('video_likes').insert({ video_id: currentVideoId, user_id: session.user.id });
-      }
-      await refreshLikes();
-    }
+  store.custom.unshift({
+    id: 'c' + Date.now(),
+    title: f.title.value.trim(),
+    channel: f.channel.value.trim(),
+    emoji,
+    thumb: emoji,
+    grad: GRADS[Math.floor(Math.random() * GRADS.length)],
+    dur,
+    views: Math.floor(Math.random() * 900) + 12,
+    age: 'baru saja',
+    subs: 1200,
+    likes: 0,
+    tags: [f.tag.value],
+    desc: f.desc.value.trim() || 'Video baru di Seduh-Tube. Selamat menyeduh tontonan!'
+  });
+  save();
+  renderSubs();
+  closeModal();
+  f.reset();
+  filters.q = '';
+  filters.tag = 'Semua';
+  $('#search-input').value = '';
+  renderChips();
+  if (location.hash && location.hash !== '#/') location.hash = '#/';
+  else renderHome();
+  toast('Video berhasil diunggah ☕');
+});
 
-    async function loadComments() {
-      if (!currentVideoId) return;
-      const list = document.getElementById('comment-list');
-      const { data: comments } = await sb
-        .from('comments')
-        .select('content, created_at, profiles!comments_user_id_fkey(username)')
-        .eq('video_id', currentVideoId)
-        .order('created_at', { ascending: false });
+/* ---------- Keyboard: spasi untuk putar/jeda ---------- */
+document.addEventListener('keydown', e => {
+  if (!currentPlayer) return;
+  if (e.target.matches('input, textarea, select')) return;
+  if (e.code === 'Space') { e.preventDefault(); currentPlayer.toggle(); }
+  if (e.key === 'ArrowRight') currentPlayer.seek(Math.min(1, (player.sec + 5) / player.dur));
+  if (e.key === 'ArrowLeft')  currentPlayer.seek(Math.max(0, (player.sec - 5) / player.dur));
+});
 
-      if (!comments || comments.length === 0) {
-        list.innerHTML = `<p class="meta">Belum ada komentar. Jadilah yang pertama berkomentar!</p>`;
-        return;
-      }
-
-      list.innerHTML = comments.map(c => {
-        const author = Array.isArray(c.profiles) ? c.profiles[0]?.username : c.profiles?.username;
-        return `
-          <div class="comment-item">
-            <div class="comment-author">${escapeHtml(author || 'Pengguna')}</div>
-            <div class="comment-text">${escapeHtml(c.content)}</div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    async function postComment() {
-      const { data: { session } } = await sb.auth.getSession();
-      if (!session) return navigate('login');
-
-      const input = document.getElementById('comment-input');
-      const content = input.value.trim();
-      if (!content) return;
-
-      const { error } = await sb.from('comments').insert({
-        video_id: currentVideoId,
-        user_id: session.user.id,
-        content
-      });
-      if (!error) {
-        input.value = '';
-        await loadComments();
-      }
-    }
-
-    async function handleAuth(mode) {
-      const msg = document.getElementById('auth-msg');
-      msg.style.display = 'block';
-      const email = document.getElementById('auth-email').value.trim();
-      const password = document.getElementById('auth-pass').value;
-
-      if (!email || password.length < 6) {
-        msg.textContent = 'Masukkan email yang valid dan kata sandi minimal 6 karakter.';
-        return;
-      }
-
-      msg.textContent = mode === 'register' ? 'Mendaftarkan akun baru...' : 'Memproses login...';
-
-      if (mode === 'register') {
-        const { data, error } = await sb.auth.signUp({ email, password });
-        if (error) {
-          msg.textContent = error.message;
-        } else if (data.session) {
-          await renderAccountUI();
-          navigate('home');
-        } else {
-          msg.textContent = 'Pendaftaran berhasil! Silakan klik tombol Masuk.';
-        }
-      } else {
-        const { error } = await sb.auth.signInWithPassword({ email, password });
-        if (error) {
-          msg.textContent = error.message;
-        } else {
-          await renderAccountUI();
-          navigate('home');
-        }
-      }
-    }
-
-    document.getElementById('upload-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const btn = document.getElementById('up-btn');
-      const msg = document.getElementById('up-msg');
-      btn.disabled = true;
-      msg.style.display = 'block';
-      msg.textContent = 'Mengunggah ke cloud Supabase...';
-
-      try {
-        const { data: { user } } = await sb.auth.getUser();
-        if (!user) throw new Error('Sesi berakhir, silakan login ulang.');
-
-        const title = document.getElementById('up-title').value.trim();
-        const description = document.getElementById('up-desc').value.trim();
-        const thumbFile = document.getElementById('up-thumb').files[0];
-        const videoFile = document.getElementById('up-file').files[0];
-        const ts = Date.now();
-        const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') + '-' + String(ts).slice(-5);
-
-        const thumbPath = `${user.id}/${ts}-${thumbFile.name.replace(/[^a-zA-Z0-9.]/g, '_')}`;
-        const { error: tErr } = await sb.storage.from('thumbnails').upload(thumbPath, thumbFile);
-        if (tErr) throw tErr;
-        const thumbUrl = sb.storage.from('thumbnails').getPublicUrl(thumbPath).data.publicUrl;
-
-        const videoPath = `${user.id}/${ts}-${videoFile.name.replace(/[^a-zA-Z0-9.]/g, '_')}`;
-        const { error: vErr } = await sb.storage.from('videos').upload(videoPath, videoFile);
-        if (vErr) throw vErr;
-        const videoUrl = sb.storage.from('videos').getPublicUrl(videoPath).data.publicUrl;
-
-        const { error: dbErr } = await sb.from('videos').insert({
-          slug, title, description, video_url: videoUrl, thumbnail_url: thumbUrl, user_id: user.id
-        });
-        if (dbErr) throw dbErr;
-
-        document.getElementById('upload-form').reset();
-        navigate('watch', slug);
-      } catch (err) {
-        msg.textContent = err.message || 'Terjadi kesalahan saat mengunggah.';
-      } finally {
-        btn.disabled = false;
-      }
-    });
-
-    sb.auth.onAuthStateChange((_event, session) => {
-      renderAccountUI();
-      if (session && new URLSearchParams(window.location.search).get('page') === 'login') {
-        navigate('home');
-      }
-    });
-
-    (async function init() {
-      if (localStorage.getItem('seduh_theme') === 'light') {
-        document.body.classList.add('light-theme');
-      }
-      await renderAccountUI();
-      renderHistory();
-
-      const params = new URLSearchParams(window.location.search);
-      const videoSlug = params.get('v');
-      const page = params.get('page');
-
-      if (videoSlug) {
-        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-        await openWatchPage(videoSlug);
-      } else if (page === 'login') {
-        navigate('login');
-      } else if (page === 'upload') {
-        navigate('upload');
-      } else if (page) {
-        navigate('404');
-      } else {
-        updateSeoAndOg({
-          title: 'Seduh Tube - Platform Berbagi Video',
-          description: 'Tonton, bagikan, dan temukan video inspiratif setiap hari di Seduh Tube.',
-          url: window.location.href
-        });
-        loadVideos();
-      }
-    })();
-  </script>
+/* ---------- Mulai ---------- */
+window.addEventListener('hashchange', route);
+renderChips();
+renderSubs();
+route();
+</script>
 </body>
 </html>
