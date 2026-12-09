@@ -121,6 +121,12 @@ img{max-width:100%}
   max-width:1800px;min-height:100vh;
 }
 
+.page-head-row{
+  display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;
+  margin-bottom:18px;
+}
+.page-head-row .page-sub{margin:0}
+
 .chips{
   position:sticky;top:var(--header-h);z-index:30;display:flex;gap:9px;
   overflow-x:auto;padding:10px 0 16px;scrollbar-width:none;
@@ -347,13 +353,14 @@ img{max-width:100%}
   <aside class="sidebar" id="sidebar">
     <a class="nav-item" href="#/" data-nav="home"><span class="ico">🏠</span> Beranda</a>
     <a class="nav-item" href="#/populer" data-nav="populer"><span class="ico">🔥</span> Paling ditonton</a>
+    <a class="nav-item" href="#/riwayat" data-nav="history"><span class="ico">🕒</span> Riwayat</a>
     <div class="side-sep"></div>
     <p class="side-title">Kategori</p>
     <div id="cat-nav"></div>
     <div class="side-sep"></div>
     <p class="side-note">
       Seduh-Tube — cari video &amp; lagu populer serta unggahan komunitas.<br><br>
-      Akun, unggahan, suka, dan komentar tersimpan di Supabase.
+      Akun, unggahan, suka, dan komentar tersimpan di Supabase; riwayat tersimpan di browser.
     </p>
   </aside>
   <div class="backdrop" id="backdrop"></div>
@@ -438,6 +445,7 @@ window.SEDUH_CONFIG = {
 (function () {
   'use strict';
 
+  var HISTORY_KEY = 'seduh_tube_history_v1';
   var $  = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
@@ -529,6 +537,41 @@ window.SEDUH_CONFIG = {
     };
   }
 
+  function loadHistory() {
+    try {
+      var raw = localStorage.getItem(HISTORY_KEY);
+      var parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (_err) {
+      return [];
+    }
+  }
+
+  function saveHistoryItem(item) {
+    if (!item) return;
+    var list = loadHistory();
+    var key = item._isExternal ? ('yt_' + item.yt_id) : ('db_' + item.id);
+    list = list.filter(function (x) {
+      var xKey = x._isExternal ? ('yt_' + x.yt_id) : ('db_' + x.id);
+      return xKey !== key;
+    });
+    var entry = Object.assign({}, item, { watched_at: new Date().toISOString() });
+    if (entry._isExternal && entry.yt_id) {
+      state.externalItems[entry.yt_id] = entry;
+    }
+    list.unshift(entry);
+    list = list.slice(0, 60);
+    try {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
+    } catch (_err) {}
+  }
+
+  function clearHistoryStorage() {
+    try {
+      localStorage.removeItem(HISTORY_KEY);
+    } catch (_err) {}
+  }
+
   var CFG = window.SEDUH_CONFIG || {};
   var configReady =
     CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY &&
@@ -555,6 +598,12 @@ window.SEDUH_CONFIG = {
     watch: null,
     externalItems: {}
   };
+
+  loadHistory().forEach(function (it) {
+    if (it && it._isExternal && it.yt_id) {
+      state.externalItems[it.yt_id] = it;
+    }
+  });
 
   var toastTimer;
   function toast(message, kind) {
@@ -599,16 +648,21 @@ window.SEDUH_CONFIG = {
     }).join('') + '</div>';
   }
 
-  function cardHTML(v) {
+  function cardHTML(v, showWatchedAt) {
     var isExternal = Boolean(v._isExternal);
     var href = isExternal ? '#/yt/' + encodeURIComponent(v.yt_id) : '#/watch/' + esc(v.id);
     var thumbInner = v.thumbnail_url
       ? '<img src="' + esc(v.thumbnail_url) + '" alt="' + esc(v.title) + '" loading="lazy" />'
       : '<span class="thumb-emoji">' + esc(v.thumbnail_emoji || '🎬') + '</span>';
 
-    var statsLine = isExternal
-      ? esc(v.category || 'YouTube') + (v.published_at ? ' · ' + esc(timeAgo(v.published_at)) : '')
-      : fmtViews(v.view_count) + ' · ' + esc(timeAgo(v.published_at));
+    var statsLine;
+    if (showWatchedAt && v.watched_at) {
+      statsLine = 'Ditonton ' + esc(timeAgo(v.watched_at)) + (isExternal ? ' · YouTube' : ' · ' + fmtViews(v.view_count));
+    } else if (isExternal) {
+      statsLine = esc(v.category || 'YouTube') + (v.published_at ? ' · ' + esc(timeAgo(v.published_at)) : '');
+    } else {
+      statsLine = fmtViews(v.view_count) + ' · ' + esc(timeAgo(v.published_at));
+    }
 
     return '<a class="card" href="' + href + '">' +
       '<div class="thumb" style="background:' + grad(v) + '">' +
@@ -845,6 +899,7 @@ window.SEDUH_CONFIG = {
     if (parts[0] === 'watch' && parts[1]) return { name: 'watch', id: decodeURIComponent(parts[1]) };
     if (parts[0] === 'yt' && parts[1]) return { name: 'yt', ytId: decodeURIComponent(parts[1]) };
     if (parts[0] === 'populer') return { name: 'populer' };
+    if (parts[0] === 'riwayat') return { name: 'history' };
     if (parts[0] === 'kategori' && parts[1]) return { name: 'home', category: decodeURIComponent(parts.slice(1).join('/')) };
     if (parts[0] === 'cari') return { name: 'search', q: decodeURIComponent(parts.slice(1).join('/')) };
     return { name: 'home' };
@@ -860,6 +915,7 @@ window.SEDUH_CONFIG = {
     if (r.name === 'yt') { await renderYouTubeWatch(r.ytId); return; }
     if (r.name === 'search') { await renderSearch(r.q); return; }
     if (r.name === 'populer') { await renderHome('Semua', true); return; }
+    if (r.name === 'history') { renderHistory(); return; }
     await renderHome(r.category || 'Semua', false);
   }
 
@@ -873,6 +929,8 @@ window.SEDUH_CONFIG = {
     if (beranda) beranda.classList.toggle('active', r.name === 'home' && !r.category);
     var populer = $('[data-nav="populer"]');
     if (populer) populer.classList.toggle('active', r.name === 'populer');
+    var hist = $('[data-nav="history"]');
+    if (hist) hist.classList.toggle('active', r.name === 'history');
   }
 
   function buildCategoryNav() {
@@ -882,6 +940,58 @@ window.SEDUH_CONFIG = {
       return '<a class="nav-item" href="#/kategori/' + encodeURIComponent(c) + '">' +
         '<span class="ico">•</span> ' + esc(c) + '</a>';
     }).join('');
+  }
+
+  async function fetchPopularYouTubeFeed(categoryLabel) {
+    if (!ytKeyReady) return [];
+    var isSpecificCat = categoryLabel && categoryLabel !== 'Semua';
+    var endpoint = isSpecificCat
+      ? 'https://www.googleapis.com/youtube/v3/search' +
+          '?part=snippet&type=video&maxResults=16&regionCode=ID' +
+          '&q=' + encodeURIComponent(categoryLabel + ' populer') +
+          '&key=' + encodeURIComponent(CFG.YOUTUBE_API_KEY)
+      : 'https://www.googleapis.com/youtube/v3/videos' +
+          '?part=snippet&chart=mostPopular&maxResults=18&regionCode=ID' +
+          '&key=' + encodeURIComponent(CFG.YOUTUBE_API_KEY);
+
+    try {
+      var resp = await fetch(endpoint);
+      var data = await resp.json();
+      if (!resp.ok || data.error) return [];
+
+      return (data.items || [])
+        .map(function (it, idx) {
+          var ytId = isSpecificCat ? (it && it.id && it.id.videoId) : it.id;
+          var sn = it && it.snippet;
+          if (!ytId || !sn) return null;
+          var thumb = (sn.thumbnails && (sn.thumbnails.high || sn.thumbnails.medium || sn.thumbnails.default))
+            ? (sn.thumbnails.high || sn.thumbnails.medium || sn.thumbnails.default).url
+            : '';
+          var itemObj = {
+            id: 'yt_' + ytId,
+            yt_id: ytId,
+            _isExternal: true,
+            title: sn.title || 'Video YouTube',
+            description: sn.description || '',
+            channel_name: sn.channelTitle || 'Channel YouTube',
+            category: isSpecificCat ? categoryLabel : 'Populer',
+            thumbnail_url: thumb,
+            thumbnail_emoji: '🎵',
+            gradient: idx % GRADS.length,
+            duration_seconds: '',
+            view_count: 0,
+            like_count: 0,
+            comment_count: 0,
+            published_at: sn.publishedAt || '',
+            video_url: 'https://www.youtube.com/watch?v=' + ytId
+          };
+          state.externalItems[ytId] = itemObj;
+          return itemObj;
+        })
+        .filter(Boolean);
+    } catch (_err) {
+      return [];
+    }
   }
 
   async function renderHome(category, byViews) {
@@ -904,12 +1014,46 @@ window.SEDUH_CONFIG = {
       return;
     }
 
-    var videos = res.data || [];
-    var body = videos.length
-      ? '<div class="grid">' + videos.map(cardHTML).join('') + '</div>'
+    var localVideos = res.data || [];
+    var fallbackYt = [];
+    if (!byViews && localVideos.length < 6) {
+      fallbackYt = await fetchPopularYouTubeFeed(cat);
+    }
+
+    var combined = localVideos.concat(fallbackYt);
+    var body = combined.length
+      ? '<div class="grid">' + combined.map(function (v) { return cardHTML(v, false); }).join('') + '</div>'
       : boxHTML('Belum ada video di beranda', 'Ketik apa saja di kotak pencarian untuk mencari lagu atau video populer, atau tekan + untuk mengunggah video.');
 
     main.innerHTML = heading + body;
+  }
+
+  function renderHistory() {
+    var main = $('#main');
+    var list = loadHistory();
+    var head =
+      '<div class="page-head-row">' +
+        '<div>' +
+          '<h1 class="page-title">🕒 Riwayat tontonan</h1>' +
+          '<p class="page-sub">' + list.length + ' video tersimpan di riwayat perangkat ini.</p>' +
+        '</div>' +
+        (list.length ? '<button class="btn ghost" id="clear-history-btn" type="button">Hapus riwayat</button>' : '') +
+      '</div>';
+
+    var body = list.length
+      ? '<div class="grid">' + list.map(function (v) { return cardHTML(v, true); }).join('') + '</div>'
+      : boxHTML('Belum ada riwayat tontonan', 'Klik video apa pun di Beranda atau hasil pencarian—riwayat tontonanmu akan otomatis muncul di sini.');
+
+    main.innerHTML = head + body;
+
+    var clearBtn = $('#clear-history-btn');
+    if (clearBtn) {
+      clearBtn.addEventListener('click', function () {
+        clearHistoryStorage();
+        toast('Riwayat tontonan dihapus.');
+        renderHistory();
+      });
+    }
   }
 
   function performSearch(term) {
@@ -990,7 +1134,7 @@ window.SEDUH_CONFIG = {
     }
 
     var body = combined.length
-      ? '<div class="grid">' + combined.map(cardHTML).join('') + '</div>'
+      ? '<div class="grid">' + combined.map(function (v) { return cardHTML(v, false); }).join('') + '</div>'
       : boxHTML(
           'Tidak ada hasil lokal untuk \u201c' + q + '\u201d',
           'Isi YOUTUBE_API_KEY di window.SEDUH_CONFIG agar pencarian langsung memunculkan hasil YouTube di halaman ini, atau buka langsung hasil pencarian YouTube.',
@@ -1023,6 +1167,8 @@ window.SEDUH_CONFIG = {
       video_url: 'https://www.youtube.com/watch?v=' + ytId
     };
 
+    saveHistoryItem(v);
+
     var relRes = await sb.from('video_feed').select('*')
       .order('view_count', { ascending: false }).limit(8);
     var related = relRes.data || [];
@@ -1032,7 +1178,8 @@ window.SEDUH_CONFIG = {
         '<div>' +
           '<div class="player">' +
             '<iframe src="https://www.youtube.com/embed/' + esc(ytId) + '?autoplay=1" ' +
-              'title="' + esc(v.title) + '" allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture" allowfullscreen></iframe>' +
+              'title="' + esc(v.title) + '" referrerpolicy="strict-origin-when-cross-origin" ' +
+              'allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture" allowfullscreen></iframe>' +
           '</div>' +
           '<h1 class="w-title">' + esc(v.title) + '</h1>' +
           '<div class="w-meta">' +
@@ -1079,7 +1226,8 @@ window.SEDUH_CONFIG = {
       var yt = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{6,})/i);
       if (yt) {
         return '<div class="player"><iframe src="https://www.youtube.com/embed/' + esc(yt[1]) + '" ' +
-          'title="' + esc(v.title) + '" allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture" allowfullscreen></iframe></div>';
+          'title="' + esc(v.title) + '" referrerpolicy="strict-origin-when-cross-origin" ' +
+          'allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture" allowfullscreen></iframe></div>';
       }
       if (/\.(mp4|webm|ogv|ogg)(\?|#|$)/i.test(url)) {
         return '<div class="player"><video src="' + esc(url) + '" controls playsinline preload="metadata"></video></div>';
@@ -1158,6 +1306,7 @@ window.SEDUH_CONFIG = {
     }
     var v = res.data;
     state.watch = v;
+    saveHistoryItem(v);
 
     if (!state.viewed.has(v.id)) {
       state.viewed.add(v.id);
