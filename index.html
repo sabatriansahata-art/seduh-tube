@@ -3,128 +3,213 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Seduh-Tube — Seduh Tontonanmu</title>
+<title>Seduh-Tube — Seduh tontonanmu</title>
+<meta name="description" content="Seduh-Tube: platform berbagi video dengan akun, unggahan, suka, komentar, dan pencarian seketika." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='88'%3E%E2%98%95%3C/text%3E%3C/svg%3E" />
+
+<!-- Supabase JS (UMD) -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+
 <style>
+/* ============================================================
+   1. DASAR
+   ============================================================ */
+*,*::before,*::after{box-sizing:border-box}
 :root{
-  --bg:#0d0c0b;
-  --surface:#181614;
-  --surface-2:#232019;
-  --hover:#2b2723;
-  --line:#332e29;
-  --text:#f4efe9;
-  --muted:#a89f96;
-  --accent:#f0a04b;
-  --accent-soft:#3b2a18;
-  --header-h:60px;
+  --bg:#0b0a09; --surface:#171412; --surface-2:#201c18; --surface-3:#2a2521;
+  --line:#2b2622; --line-2:#3a332c;
+  --text:#f4efe8; --text-2:#cfc6bb; --muted:#8f877d;
+  --accent:#e9a05a; --accent-ink:#1b1207; --accent-soft:rgba(233,160,90,.12);
+  --danger:#e07a68;
+  --header-h:64px; --sidebar-w:236px; --r:14px;
 }
-*{box-sizing:border-box}
+html{scroll-behavior:smooth}
 body{
-  margin:0;background:var(--bg);color:var(--text);font-size:14px;line-height:1.45;
-  font-family:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  margin:0; background:var(--bg); color:var(--text);
+  font:14.5px/1.55 "Inter","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
   -webkit-font-smoothing:antialiased;
 }
-button,input,textarea,select{font:inherit;color:inherit}
-button{background:none;border:0;cursor:pointer}
 a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,select,textarea{font:inherit;color:inherit}
+img{max-width:100%}
+::selection{background:var(--accent);color:var(--accent-ink)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.skip{position:absolute;left:-9999px}
+.skip:focus{left:12px;top:12px;z-index:200;background:var(--accent);color:var(--accent-ink);padding:8px 14px;border-radius:8px}
 
-/* ===== Topbar ===== */
+/* ============================================================
+   2. BILAH ATAS
+   ============================================================ */
 .topbar{
-  position:fixed;inset:0 0 auto 0;height:var(--header-h);z-index:50;
-  display:flex;align-items:center;gap:8px;padding:0 14px;
-  background:rgba(13,12,11,.93);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);
+  position:fixed;inset:0 0 auto;height:var(--header-h);z-index:60;
+  display:flex;align-items:center;gap:10px;padding:0 16px;
+  background:rgba(11,10,9,.9);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);
 }
-.topbar-left{display:flex;align-items:center;gap:6px;min-width:170px}
-.brand{display:flex;align-items:center;gap:8px;font-size:18px;font-weight:700;letter-spacing:-.3px}
+.topbar-left{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.topbar-left{width:calc(var(--sidebar-w) - 16px)}
+.icon-btn{
+  width:38px;height:38px;border-radius:50%;display:grid;place-items:center;
+  font-size:16px;color:var(--text-2);transition:background .15s,color .15s;
+}
+.icon-btn:hover{background:var(--surface-2);color:var(--text)}
+.brand{display:flex;align-items:center;gap:9px;font-size:19px;letter-spacing:-.02em;white-space:nowrap;font-weight:700}
 .brand-mark{
-  width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:16px;
-  background:linear-gradient(135deg,#f0a04b,#a8601f);
+  width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-size:16px;
+  background:linear-gradient(140deg,#f0b374,#b9621f);box-shadow:inset 0 1px 0 rgba(255,255,255,.35);
 }
-.brand-name span{color:var(--accent)}
-.icon-btn{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:16px}
-.icon-btn:hover{background:var(--hover)}
+.brand em{font-style:normal;color:var(--accent)}
 .search{
-  flex:1;display:flex;max-width:600px;margin:0 auto;overflow:hidden;
+  flex:1;display:flex;max-width:620px;margin:0 auto;overflow:hidden;
   background:var(--surface);border:1px solid var(--line);border-radius:999px;
+  transition:border-color .15s,box-shadow .15s;
 }
-.search input{flex:1;background:none;border:0;padding:10px 16px;outline:none}
-.search-btn{width:52px;display:grid;place-items:center;background:var(--surface-2);border-left:1px solid var(--line)}
-.search-btn:hover{background:var(--hover)}
-.topbar-right{display:flex;align-items:center;gap:4px;min-width:170px;justify-content:flex-end}
-.avatar-chip{
-  width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#1a1208;
-  background:linear-gradient(135deg,#f0a04b,#7a4a18);
+.search:focus-within{border-color:var(--line-2);box-shadow:0 0 0 3px rgba(233,160,90,.1)}
+.search input{flex:1;min-width:0;background:none;border:0;outline:none;padding:10px 18px;font-size:13.5px}
+.search input::placeholder{color:var(--muted)}
+.search-btn{width:54px;display:grid;place-items:center;background:var(--surface-2);border-left:1px solid var(--line);color:var(--text-2)}
+.search-btn:hover{background:var(--surface-3);color:var(--text)}
+.topbar-right{display:flex;align-items:center;gap:8px;flex:0 0 auto;margin-left:auto;position:relative}
+.avatar-btn{
+  width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
+  font-weight:700;font-size:13px;color:var(--accent-ink);
+  background:linear-gradient(140deg,#f0b374,#b9621f);
 }
+.user-menu{
+  position:absolute;right:0;top:46px;min-width:220px;padding:14px;z-index:70;
+  background:var(--surface);border:1px solid var(--line);border-radius:14px;
+  box-shadow:0 24px 60px -20px rgba(0,0,0,.95);
+}
+.user-menu[hidden]{display:none}
+.um-name{margin:0 0 2px;font-weight:600;font-size:13.5px}
+.um-mail{margin:0 0 12px;font-size:12px;color:var(--muted);word-break:break-all}
+.user-menu button{width:100%;text-align:left;padding:8px 10px;border-radius:9px;font-size:13px;color:var(--text-2)}
+.user-menu button:hover{background:var(--surface-2);color:var(--text)}
 
-/* ===== Sidebar ===== */
+/* ============================================================
+   3. TOMBOL & BIDANG
+   ============================================================ */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  padding:9px 16px;border-radius:999px;font-size:13px;font-weight:600;
+  border:1px solid transparent;transition:filter .15s,background .15s,border-color .15s;
+}
+.btn.primary{background:linear-gradient(140deg,#f0b374,#d0862f);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.06)}
+.btn.ghost{background:var(--surface-2);border-color:var(--line);color:var(--text)}
+.btn.ghost:hover{background:var(--surface-3);border-color:var(--line-2)}
+.btn.block{width:100%}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+
+/* ============================================================
+   4. TATA LETAK & SIDEBAR
+   ============================================================ */
+.layout{display:block}
 .sidebar{
-  position:fixed;top:var(--header-h);left:0;bottom:0;width:232px;z-index:40;
-  padding:12px 10px;overflow-y:auto;background:var(--bg);border-right:1px solid var(--line);
-  transition:transform .2s ease;
+  position:fixed;top:var(--header-h);left:0;bottom:0;width:var(--sidebar-w);z-index:50;
+  padding:14px 12px 30px;overflow-y:auto;background:var(--bg);border-right:1px solid var(--line);
 }
-.nav-item{display:flex;gap:14px;align-items:center;padding:10px 12px;border-radius:10px}
-.nav-item:hover{background:var(--hover)}
-.nav-item.active{background:var(--accent-soft);color:#ffd9a8;font-weight:600}
-.nav-item span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.side-sep{height:1px;background:var(--line);margin:12px 6px}
-.side-title{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:10px 12px}
-#subs-list .nav-item{font-size:13px}
-.side-note{color:var(--muted);font-size:12px;margin:12px;line-height:1.6}
-.backdrop{display:none}
+.side-title{
+  margin:16px 12px 8px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--muted);font-weight:600;
+}
+.nav-item{
+  display:flex;align-items:center;gap:13px;padding:9px 12px;border-radius:11px;
+  font-size:13.5px;color:var(--text-2);transition:background .15s,color .15s;
+}
+.nav-item:hover{background:var(--surface-2);color:var(--text)}
+.nav-item.active{background:var(--accent-soft);color:#ffdcb7;font-weight:600}
+.nav-item .ico{font-size:15px;width:20px;text-align:center}
+.side-sep{height:1px;background:var(--line);margin:14px 10px}
+.side-note{margin:0 12px;color:var(--muted);font-size:11.5px;line-height:1.7}
+.backdrop{display:none;position:fixed;inset:0;z-index:45;background:rgba(0,0,0,.6)}
 
-/* ===== Content ===== */
-.content{margin-left:232px;padding:calc(var(--header-h) + 12px) 24px 60px;max-width:1900px}
+.content{
+  margin-left:var(--sidebar-w);padding:calc(var(--header-h) + 16px) 26px 90px;
+  max-width:1800px;min-height:100vh;
+}
+
+/* ============================================================
+   5. CHIP, GRID, KARTU VIDEO
+   ============================================================ */
 .chips{
-  position:sticky;top:var(--header-h);z-index:30;display:flex;gap:10px;
-  overflow-x:auto;padding:10px 0 14px;background:var(--bg);scrollbar-width:none;
+  position:sticky;top:var(--header-h);z-index:30;display:flex;gap:9px;
+  overflow-x:auto;padding:10px 0 16px;scrollbar-width:none;
+  background:linear-gradient(var(--bg) 70%,transparent);
 }
 .chips::-webkit-scrollbar{display:none}
 .chip{
-  padding:7px 14px;border-radius:999px;font-size:13px;white-space:nowrap;
-  background:var(--surface-2);border:1px solid var(--line);
+  padding:7px 15px;border-radius:999px;font-size:12.5px;white-space:nowrap;
+  border:1px solid var(--line);background:var(--surface-2);color:var(--text-2);
+  transition:background .15s,color .15s,border-color .15s;
 }
-.chip:hover{background:var(--hover)}
-.chip.active{background:var(--text);color:#141110;border-color:var(--text);font-weight:600}
+.chip:hover{background:var(--surface-3);color:var(--text)}
+.chip.active{background:var(--text);border-color:var(--text);color:#141110;font-weight:700}
 
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(268px,1fr));gap:26px 18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(268px,1fr));gap:28px 20px}
 .card{display:block}
 .thumb{
-  position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;
-  display:grid;place-items:center;transition:border-radius .2s ease;
+  position:relative;aspect-ratio:16/9;border-radius:var(--r);overflow:hidden;
+  display:grid;place-items:center;transition:border-radius .25s ease,transform .25s ease;
 }
-.card:hover .thumb{border-radius:4px}
-.thumb-emoji{font-size:52px;filter:drop-shadow(0 6px 18px rgba(0,0,0,.45))}
+.card:hover .thumb{border-radius:6px;transform:translateY(-2px)}
+.thumb-emoji{font-size:50px;filter:drop-shadow(0 8px 22px rgba(0,0,0,.45))}
 .badge{
-  position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.82);
-  padding:2px 5px;border-radius:4px;font-size:11px;font-weight:600;
+  position:absolute;right:8px;bottom:8px;padding:2px 6px;border-radius:5px;
+  font-size:11px;font-weight:700;background:rgba(0,0,0,.82);
 }
 .meta{display:flex;gap:12px;padding-top:12px}
-.avatar{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto;font-size:17px}
-.title{
-  margin:0 0 4px;font-size:14px;font-weight:600;line-height:1.35;
+.avatar{
+  width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto;
+  font-size:15px;font-weight:700;color:var(--accent-ink);
+  background:linear-gradient(140deg,#f0b374,#b9621f);
+}
+.info{min-width:0}
+.v-title{
+  margin:0 0 4px;font-size:14px;font-weight:600;line-height:1.38;
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
 }
-.channel,.stats{margin:0;color:var(--muted);font-size:12.5px}
-.empty{color:var(--muted);padding:40px 0}
+.v-chan,.v-stats{margin:0;font-size:12.5px;color:var(--muted);line-height:1.5}
 
-/* ===== Watch ===== */
-.watch{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:26px;align-items:start}
+.page-title{margin:2px 0 4px;font-size:21px;line-height:1.3}
+.page-sub{margin:0 0 22px;color:var(--muted);font-size:13px}
+
+/* kerangka memuat */
+.sk{background:var(--surface-2);border-radius:var(--r);animation:pulse 1.4s ease-in-out infinite}
+.sk.thumb{aspect-ratio:16/9}
+.sk.line{height:12px;border-radius:6px;margin-bottom:8px}
+@keyframes pulse{0%,100%{opacity:.5}50%{opacity:.9}}
+
+/* kotak pesan */
+.box{
+  padding:34px 22px;text-align:center;border:1px dashed var(--line-2);
+  border-radius:var(--r);color:var(--muted);
+}
+.box h3{margin:0 0 6px;color:var(--text);font-size:15px}
+.box p{margin:0;font-size:13px;line-height:1.6}
+
+/* ============================================================
+   6. HALAMAN TONTON
+   ============================================================ */
+.watch{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:28px;align-items:start}
 .player{position:relative;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#000}
-.player-art{position:absolute;inset:0;display:grid;place-items:center;font-size:80px}
+.player iframe,.player video{width:100%;height:100%;border:0;display:block;object-fit:contain}
+.player-art{
+  position:absolute;inset:0;display:grid;place-items:center;font-size:74px;
+  filter:drop-shadow(0 12px 30px rgba(0,0,0,.5));
+}
 .player-overlay{
   position:absolute;inset:0;display:grid;place-items:center;cursor:pointer;
-  background:radial-gradient(circle at 50% 50%,rgba(0,0,0,.2),rgba(0,0,0,.55));
+  background:radial-gradient(circle at 50% 50%,rgba(0,0,0,.15),rgba(0,0,0,.55));
 }
-.player-overlay.hidden{display:none}
+.player-overlay[hidden]{display:none}
 .big-play{
-  width:74px;height:74px;border-radius:50%;display:grid;place-items:center;
-  font-size:26px;color:#1a1208;background:rgba(240,160,75,.95);
-  box-shadow:0 10px 30px rgba(0,0,0,.5);
+  width:72px;height:72px;border-radius:50%;display:grid;place-items:center;font-size:25px;
+  color:var(--accent-ink);background:rgba(240,179,116,.95);
+  box-shadow:0 12px 34px rgba(0,0,0,.55);
 }
-.player-ui{
-  position:absolute;left:0;right:0;bottom:0;padding-bottom:6px;
-  background:linear-gradient(transparent,rgba(0,0,0,.78));
-}
-.progress{position:relative;height:16px;display:flex;align-items:center;margin:0 10px;cursor:pointer}
+.player-ui{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(transparent,rgba(0,0,0,.8))}
+.progress{position:relative;height:16px;display:flex;align-items:center;margin:0 12px;cursor:pointer}
 .progress::before{content:"";position:absolute;left:0;right:0;height:4px;border-radius:2px;background:rgba(255,255,255,.28)}
 .progress-fill{position:relative;height:4px;width:0;border-radius:2px;background:var(--accent)}
 .progress-dot{
@@ -132,700 +217,1155 @@ a{color:inherit;text-decoration:none}
   background:var(--accent);transform:translate(-50%,-50%);opacity:0;transition:opacity .15s;
 }
 .player:hover .progress-dot{opacity:1}
-.controls{display:flex;align-items:center;gap:12px;padding:2px 12px 4px;font-size:13px}
-.controls button{font-size:15px}
+.controls{display:flex;align-items:center;gap:14px;padding:2px 14px 8px;font-size:12.5px}
+.controls .p-play{font-size:14px;color:#fff}
 .spacer{flex:1}
-.quality{font-size:11px;border:1px solid rgba(255,255,255,.4);padding:1px 6px;border-radius:4px}
-.watch-title{font-size:20px;font-weight:700;line-height:1.3;margin:16px 0 12px}
-.watch-meta{
-  display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;
+
+.w-title{margin:16px 0 12px;font-size:20px;line-height:1.32;font-weight:700}
+.w-meta{
+  display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center;
   padding-bottom:14px;border-bottom:1px solid var(--line);
 }
 .chan{display:flex;align-items:center;gap:12px}
-.avatar.big{width:42px;height:42px;font-size:19px}
-.chan-name{margin:0;font-weight:600}
-.chan-subs{margin:0;color:var(--muted);font-size:12px}
-.btn{
-  padding:9px 16px;border-radius:999px;font-size:13px;font-weight:700;
-  background:var(--accent);color:#1a1208;
-}
-.btn:hover{filter:brightness(1.07)}
-.btn.ghost{background:var(--surface-2);color:var(--text);border:1px solid var(--line)}
+.avatar.lg{width:42px;height:42px;font-size:17px}
+.chan-name{margin:0;font-weight:600;font-size:14px}
+.chan-sub{margin:0;color:var(--muted);font-size:12px}
 .actions{display:flex;gap:8px;flex-wrap:wrap}
-.pill{background:var(--surface-2);border:1px solid var(--line);padding:8px 14px;border-radius:999px;font-size:13px}
-.pill:hover{background:var(--hover)}
-.pill.on{background:var(--accent-soft);border-color:var(--accent);color:#ffd9a8}
-.desc{background:var(--surface);border-radius:12px;padding:14px 16px;margin-top:14px;font-size:13.5px;line-height:1.6}
-.desc-stats{margin:0 0 6px;font-weight:600}
-.desc p{margin:0 0 8px}
-.desc-tags{margin:0;color:var(--accent)}
-
-.comments{margin-top:26px}
-.comments h2{font-size:16px;margin:0 0 14px}
-.comment-form{display:flex;gap:10px;align-items:center;margin-bottom:20px}
-.comment-form .avatar{width:34px;height:34px;font-weight:700;color:#1a1208;background:linear-gradient(135deg,#f0a04b,#7a4a18)}
-.comment-form input{
-  flex:1;background:transparent;border:0;border-bottom:1px solid var(--line);
-  padding:8px 2px;outline:none;
+.pill{
+  display:inline-flex;align-items:center;gap:7px;padding:8px 15px;border-radius:999px;
+  font-size:13px;background:var(--surface-2);border:1px solid var(--line);color:var(--text-2);
+  transition:background .15s,color .15s,border-color .15s;
 }
-.comment-form input:focus{border-color:var(--accent)}
-.comment{display:flex;gap:12px;margin-bottom:16px}
-.comment .avatar{background:var(--surface-2);border:1px solid var(--line);font-weight:700;font-size:14px}
-.comment p{margin:0 0 3px;font-size:13.5px;line-height:1.5}
-.c-head span{color:var(--muted);font-size:12px;margin-left:6px;font-weight:400}
+.pill:hover{background:var(--surface-3);color:var(--text)}
+.pill.on{background:var(--accent-soft);border-color:rgba(233,160,90,.5);color:#ffd9b0}
+.desc{background:var(--surface);border-radius:12px;padding:14px 16px;margin-top:14px;font-size:13.5px;line-height:1.65}
+.desc-stats{margin:0 0 6px;font-weight:600;font-size:13px}
+.desc p{margin:0 0 8px;color:var(--text-2);white-space:pre-line}
+.desc .hint{margin:0;color:var(--muted);font-size:12px}
 
-.watch-side .side-title{margin-left:0}
-.mini{display:flex;gap:10px;padding:4px;margin-bottom:12px;border-radius:10px}
+.comments{margin-top:28px}
+.comments h2{margin:0 0 16px;font-size:16px}
+.cform{display:flex;gap:12px;align-items:center;margin-bottom:22px}
+.cform input{
+  flex:1;min-width:0;background:transparent;border:0;border-bottom:1px solid var(--line);
+  padding:8px 2px;outline:none;font-size:13.5px;
+}
+.cform input:focus{border-color:var(--accent)}
+.comment{display:flex;gap:12px;margin-bottom:18px}
+.comment .avatar{width:34px;height:34px;font-size:13px;background:var(--surface-3);color:var(--text)}
+.c-head{margin:0 0 3px;font-size:13px}
+.c-head span{color:var(--muted);font-size:11.5px;margin-left:8px;font-weight:400}
+.c-body{margin:0;font-size:13.5px;color:var(--text-2);white-space:pre-line}
+
+.mini{display:flex;gap:10px;padding:5px;margin-bottom:12px;border-radius:10px}
 .mini:hover{background:var(--surface)}
 .mini-thumb{
   position:relative;width:150px;flex:0 0 auto;aspect-ratio:16/9;border-radius:8px;
-  display:grid;place-items:center;font-size:26px;overflow:hidden;
+  display:grid;place-items:center;font-size:24px;overflow:hidden;
 }
+.mini-info{min-width:0}
 .mini-info h4{
-  margin:0 0 4px;font-size:13px;font-weight:600;line-height:1.35;
+  margin:0 0 4px;font-size:12.8px;font-weight:600;line-height:1.35;
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
 }
-.mini-info p{margin:0;color:var(--muted);font-size:12px}
+.mini-info p{margin:0;color:var(--muted);font-size:11.5px;line-height:1.5}
 
-/* ===== Modal & toast ===== */
-.modal{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:18px;background:rgba(0,0,0,.72)}
+/* ============================================================
+   7. MODAL, TOAST, GALERI BAWAAN
+   ============================================================ */
+.modal{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:18px;background:rgba(0,0,0,.74)}
 .modal[hidden]{display:none}
 .modal-card{
-  width:min(520px,100%);max-height:90vh;overflow:auto;padding:20px;
-  background:var(--surface);border:1px solid var(--line);border-radius:16px;
+  position:relative;width:min(520px,100%);max-height:90vh;overflow:auto;padding:24px;
+  background:var(--surface);border:1px solid var(--line);border-radius:18px;
+  box-shadow:0 30px 80px -30px rgba(0,0,0,1);
 }
-.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
-.modal-head h2{margin:0;font-size:18px}
-#upload-form label{display:block;margin-bottom:12px;font-size:12.5px;color:var(--muted)}
-#upload-form input,#upload-form select,#upload-form textarea{
-  width:100%;margin-top:6px;padding:10px 12px;color:var(--text);outline:none;
-  background:var(--bg);border:1px solid var(--line);border-radius:10px;
+.modal-x{position:absolute;right:14px;top:14px;width:32px;height:32px;border-radius:50%;color:var(--muted)}
+.modal-x:hover{background:var(--surface-2);color:var(--text)}
+.modal-card h2{margin:0 0 6px;font-size:19px}
+.modal-sub{margin:0 0 18px;color:var(--muted);font-size:13px;line-height:1.6}
+.tabs{display:flex;gap:6px;padding:4px;margin-bottom:16px;background:var(--bg);border-radius:999px}
+.tab{flex:1;padding:8px;border-radius:999px;font-size:13px;font-weight:600;color:var(--muted)}
+.tab.active{background:var(--surface-3);color:var(--text)}
+.field{display:block;margin-bottom:13px;font-size:12.5px;color:var(--muted)}
+.field input,.field select,.field textarea{
+  width:100%;margin-top:6px;padding:10px 12px;background:var(--bg);color:var(--text);
+  border:1px solid var(--line);border-radius:10px;outline:none;font-size:13.5px;
 }
-#upload-form input:focus,#upload-form textarea:focus,#upload-form select:focus{border-color:var(--accent)}
-#upload-form .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:6px}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent)}
+.field textarea{resize:vertical;min-height:72px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-msg{margin:12px 0 0;font-size:12.5px;line-height:1.55;min-height:18px}
+.form-msg.err{color:var(--danger)}
+.form-msg.ok{color:var(--accent)}
 .toast{
-  position:fixed;left:50%;bottom:28px;z-index:90;padding:10px 18px;border-radius:999px;
-  background:var(--accent);color:#1a1208;font-weight:600;
-  opacity:0;transform:translate(-50%,20px);pointer-events:none;transition:.25s ease;
+  position:fixed;left:50%;bottom:28px;z-index:120;max-width:90vw;
+  padding:11px 20px;border-radius:999px;font-size:13px;font-weight:600;
+  background:var(--accent);color:var(--accent-ink);
+  opacity:0;transform:translate(-50%,16px);pointer-events:none;transition:.25s ease;
 }
 .toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.error{background:var(--danger);color:#1b0d09}
+.fatal{
+  margin:40px auto;max-width:640px;padding:26px;border:1px solid var(--line-2);
+  border-radius:18px;background:var(--surface);
+}
+.fatal h2{margin:0 0 10px;font-size:18px}
+.fatal p,.fatal li{color:var(--text-2);font-size:13.5px;line-height:1.7}
+.fatal code{background:var(--bg);padding:2px 6px;border-radius:5px;font-size:12.5px}
 
-/* ===== Responsive ===== */
-@media(max-width:1100px){
+/* ============================================================
+   8. RESPONSIF
+   ============================================================ */
+@media (max-width:1120px){
   .watch{grid-template-columns:1fr}
-  .mini-thumb{width:130px}
+  .mini-thumb{width:132px}
 }
-@media(max-width:900px){
-  .sidebar{transform:translateX(-100%);box-shadow:0 0 40px rgba(0,0,0,.6)}
+@media (max-width:1000px){
+  .topbar-left{width:auto}
+  .sidebar{transform:translateX(-100%);transition:transform .22s ease;box-shadow:0 0 50px rgba(0,0,0,.7)}
   .sidebar.open{transform:none}
-  .content{margin-left:0;padding:calc(var(--header-h) + 8px) 14px 60px}
-  .backdrop{display:none;position:fixed;inset:0;z-index:35;background:rgba(0,0,0,.55)}
   .backdrop.show{display:block}
-  .topbar-left,.topbar-right{min-width:auto}
+  .content{margin-left:0;padding:calc(var(--header-h) + 10px) 16px 80px}
 }
-@media(max-width:640px){
-  .brand-name{display:none}
-  .search input{padding:9px 12px;font-size:13px}
-  .grid{grid-template-columns:1fr;gap:20px}
-  .watch-title{font-size:17px}
-  .hide-sm{display:none}
+@media (max-width:640px){
+  .brand-text{display:none}
+  .search input{padding:9px 14px;font-size:13px}
+  .search-btn{width:46px}
+  .grid{grid-template-columns:1fr;gap:22px}
+  .w-title{font-size:17px}
+  .row2{grid-template-columns:1fr}
+  .modal-card{padding:20px}
 }
 </style>
 </head>
 <body>
+<a class="skip" href="#main">Lewati ke konten</a>
 
 <header class="topbar">
   <div class="topbar-left">
-    <button class="icon-btn" id="menu-btn" aria-label="Menu">☰</button>
+    <button class="icon-btn" id="menu-btn" aria-label="Buka menu">☰</button>
     <a class="brand" href="#/">
       <span class="brand-mark">☕</span>
-      <span class="brand-name">Seduh<span>Tube</span></span>
+      <span class="brand-text">Seduh<em>Tube</em></span>
     </a>
   </div>
 
   <form class="search" id="search-form" role="search">
-    <input id="search-input" type="search" placeholder="Cari di Seduh-Tube" autocomplete="off" />
+    <input id="search-input" type="search" placeholder="Cari video, channel, atau kategori" autocomplete="off" aria-label="Cari di Seduh-Tube" />
     <button class="search-btn" type="submit" aria-label="Cari">🔍</button>
   </form>
 
   <div class="topbar-right">
     <button class="icon-btn" id="upload-btn" aria-label="Unggah video" title="Unggah video">＋</button>
-    <button class="icon-btn hide-sm" aria-label="Notifikasi" title="Notifikasi">🔔</button>
-    <div class="avatar-chip" title="Aku">S</div>
+    <div id="auth-area"></div>
   </div>
 </header>
 
-<div class="shell">
+<div class="layout">
   <aside class="sidebar" id="sidebar">
-    <nav>
-      <a class="nav-item active" href="#/">🏠 <span>Beranda</span></a>
-      <a class="nav-item" href="#/">⚡ <span>Shorts</span></a>
-      <a class="nav-item" href="#/">📺 <span>Langganan</span></a>
-      <a class="nav-item" href="#/">🕘 <span>Riwayat</span></a>
-      <a class="nav-item" href="#/">🎧 <span>Playlist</span></a>
-      <a class="nav-item" href="#/">👍 <span>Disukai</span></a>
-    </nav>
+    <a class="nav-item" href="#/" data-nav="home"><span class="ico">🏠</span> Beranda</a>
+    <a class="nav-item" href="#/" data-nav="populer"><span class="ico">🔥</span> Paling ditonton</a>
     <div class="side-sep"></div>
-    <p class="side-title">Langganan</p>
-    <nav id="subs-list"></nav>
+    <p class="side-title">Kategori</p>
+    <div id="cat-nav"></div>
     <div class="side-sep"></div>
-    <p class="side-note">Demo front-end Seduh-Tube ☕<br>Data tersimpan di browser kamu sendiri.</p>
+    <p class="side-note">
+      Seduh-Tube — ruang berbagi tontonan bertema kopi, kode, dan keseharian.<br><br>
+      Akun, unggahan, suka, dan komentar tersimpan aman di Supabase.
+    </p>
   </aside>
-
   <div class="backdrop" id="backdrop"></div>
 
-  <main class="content">
-    <section id="home-view">
-      <div class="chips" id="chips"></div>
-      <div class="grid" id="grid"></div>
-    </section>
-    <section id="watch-view" hidden></section>
+  <main class="content" id="main">
+    <div class="box"><h3>Memuat Seduh-Tube…</h3><p>Sebentar, sedang menyiapkan halaman.</p></div>
   </main>
 </div>
 
-<div class="modal" id="modal" hidden>
+<!-- Modal autentikasi -->
+<div class="modal" id="auth-modal" hidden>
   <div class="modal-card">
-    <div class="modal-head">
-      <h2>Unggah video</h2>
-      <button id="modal-close" aria-label="Tutup">✕</button>
+    <button class="modal-x" data-close aria-label="Tutup">✕</button>
+    <h2 id="auth-title">Masuk ke Seduh-Tube</h2>
+    <p class="modal-sub" id="auth-sub">Simpan tontonan, beri suka, dan unggah video pertamamu.</p>
+    <div class="tabs">
+      <button class="tab active" data-tab="in" type="button">Masuk</button>
+      <button class="tab" data-tab="up" type="button">Daftar</button>
     </div>
-    <form id="upload-form">
-      <label>Judul video
-        <input name="title" required maxlength="90" placeholder="Contoh: Cara seduh V60 untuk pemula" />
+    <form id="auth-form" novalidate>
+      <label class="field" id="name-field" hidden>Nama tampilan
+        <input name="display_name" maxlength="60" placeholder="misalnya Seduh Manual" autocomplete="nickname" />
       </label>
-      <label>Nama channel
-        <input name="channel" required maxlength="40" placeholder="Seduh Manual" />
+      <label class="field">Alamat email
+        <input name="email" type="email" required placeholder="kamu@contoh.com" autocomplete="email" />
       </label>
-      <div class="row">
-        <label>Durasi
-          <input name="dur" required pattern="\d{1,2}:\d{2}" placeholder="10:24" value="10:24" />
-        </label>
-        <label>Emoji thumbnail
-          <input name="emoji" maxlength="4" placeholder="☕" value="☕" />
-        </label>
-      </div>
-      <label>Kategori
-        <select name="tag">
-          <option>Kopi</option>
-          <option>Ngoding</option>
-          <option>Vlog</option>
-          <option>Musik</option>
-          <option>Ngonten</option>
-          <option>Review</option>
-          <option>Tutorial</option>
-        </select>
+      <label class="field">Kata sandi
+        <input name="password" type="password" required minlength="6" placeholder="Minimal 6 karakter" autocomplete="current-password" />
       </label>
-      <label>Deskripsi
-        <textarea name="desc" rows="3" placeholder="Ceritakan isi videonya..."></textarea>
-      </label>
-      <div class="modal-actions">
-        <button type="button" class="btn ghost" id="modal-cancel">Batal</button>
-        <button type="submit" class="btn">Unggah</button>
-      </div>
+      <button class="btn primary block" id="auth-submit" type="submit">Masuk</button>
+      <p class="form-msg" id="auth-msg"></p>
     </form>
   </div>
 </div>
 
-<div class="toast" id="toast"></div>
+<!-- Modal unggah -->
+<div class="modal" id="upload-modal" hidden>
+  <div class="modal-card">
+    <button class="modal-x" data-close aria-label="Tutup">✕</button>
+    <h2>Unggah video</h2>
+    <p class="modal-sub">Isi detailnya. Tautan video bersifat opsional — kosongkan bila hanya ingin menampilkan pratinjau.</p>
+    <form id="upload-form">
+      <label class="field">Judul video
+        <input name="title" required minlength="3" maxlength="120" placeholder="Menyeduh V60 untuk pemula" />
+      </label>
+      <div class="row2">
+        <label class="field">Kategori
+          <select name="category" id="upload-category"></select>
+        </label>
+        <label class="field">Durasi (mm:ss)
+          <input name="dur" required placeholder="10:24" />
+        </label>
+      </div>
+      <div class="row2">
+        <label class="field">Emoji sampul
+          <input name="emoji" maxlength="4" placeholder="☕" value="☕" />
+        </label>
+        <label class="field">Tautan video (opsional)
+          <input name="url" placeholder="https://youtu.be/… atau .mp4" />
+        </label>
+      </div>
+      <label class="field">Deskripsi
+        <textarea name="desc" maxlength="2000" placeholder="Ceritakan isi videonya…"></textarea>
+      </label>
+      <button class="btn primary block" id="upload-submit" type="submit">Terbitkan video</button>
+      <p class="form-msg" id="upload-msg"></p>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 /* ============================================================
-   Seduh-Tube — front-end demo (single file, tanpa library)
+   KONFIGURASI — isi dua nilai di bawah dari dashboard Supabase
+   (Project Settings → API). Kunci anon aman dipakai di peramban
+   karena Row Level Security sudah aktif di seluruh tabel.
    ============================================================ */
-const $  = (s, r = document) => r.querySelector(s);
-const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-
-const esc = s => String(s).replace(/[&<>"']/g, c => (
-  { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]
-));
-
-function fmtNum(n){
-  n = Number(n) || 0;
-  if (n >= 1e6) return (n / 1e6).toFixed(1).replace('.', ',') + ' jt';
-  if (n >= 1e3) return Math.round(n / 1e3) + ' rb';
-  return String(n);
-}
-const fmtViews = n => fmtNum(n) + ' x ditonton';
-
-const toSec   = d => String(d).split(':').reduce((a, b) => a * 60 + (+b || 0), 0);
-const fmtTime = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
-
-/* ---------- Data contoh ---------- */
-const GRADS = [
-  'linear-gradient(135deg,#241a12,#5b3a1e 55%,#c07a35)',
-  'linear-gradient(135deg,#12212b,#1e4655 55%,#3f8fa8)',
-  'linear-gradient(135deg,#1e1424,#432a55 55%,#8a5cb0)',
-  'linear-gradient(135deg,#0f1f16,#1f4a2e 55%,#4e9c62)',
-  'linear-gradient(135deg,#2a1216,#5c2229 55%,#b5565f)',
-  'linear-gradient(135deg,#1a1a24,#33344a 55%,#6f7296)',
-  'linear-gradient(135deg,#2b1a0e,#7a4a18 55%,#e0a44c)',
-  'linear-gradient(135deg,#101c22,#24404a 55%,#5f9aa8)'
-];
-
-const VIDEOS = [
-  { id:'v1', title:'Cara Menyeduh Kopi Susu Gula Aren ala Kafe', channel:'Sepulang Ngopi', emoji:'☕', thumb:'🥤', grad:GRADS[0], dur:'12:04', views:245000, age:'3 hari lalu', subs:412000, likes:12400, tags:['Kopi','Tutorial'],
-    desc:'Resep sederhana pakai gula aren cair, espresso rumahan, dan susu segar. Semua takaran dijelaskan di menit ke-4.' },
-  { id:'v2', title:'Review Setup Ngonten Rp5 Juta: Worth It?', channel:'Ngonten Santai', emoji:'🎬', thumb:'🎥', grad:GRADS[1], dur:'18:41', views:88000, age:'1 minggu lalu', subs:156000, likes:5300, tags:['Ngonten','Review'],
-    desc:'Kamera, mic, lampu, dan tripod budget lima juta. Mana yang paling berpengaruh ke kualitas video?' },
-  { id:'v3', title:'Lofi untuk Ngoding — 1 Jam Fokus Tanpa Distraksi', channel:'Seduh Records', emoji:'🎧', thumb:'🎵', grad:GRADS[5], dur:'1:02:10', views:1240000, age:'2 bulan lalu', subs:890000, likes:41000, tags:['Musik'],
-    desc:'Playlist lofi bebas iklan untuk kerja dan belajar. Cocok diputar sambil menyeduh kopi.' },
-  { id:'v4', title:'Vlog: Sehari Jadi Barista di Bandung', channel:'Kopi Jalan', emoji:'🚶', thumb:'🏙️', grad:GRADS[2], dur:'22:18', views:64000, age:'5 hari lalu', subs:98000, likes:3100, tags:['Vlog','Kopi'],
-    desc:'Dari buka kedai jam 6 pagi sampai tutup. Ada obrolan soal latte art dan pelanggan setia.' },
-  { id:'v5', title:'Belajar JavaScript dari Nol dalam 20 Menit', channel:'Kode Kafe', emoji:'💻', thumb:'📜', grad:GRADS[3], dur:'20:33', views:512000, age:'3 minggu lalu', subs:342000, likes:28900, tags:['Ngoding','Tutorial'],
-    desc:'Variabel, fungsi, array, dan DOM dasar. Semua materi ada di repositori yang ditautkan di deskripsi.' },
-  { id:'v6', title:'Latte Art untuk Pemula (Gagal Terus? Ini Rahasianya)', channel:'Barista Rumahan', emoji:'🥛', thumb:'🍶', grad:GRADS[6], dur:'09:47', views:132000, age:'2 hari lalu', subs:74000, likes:8900, tags:['Kopi','Tutorial'],
-    desc:'Tekstur susu, sudut pitcher, dan tinggi tuang. Tiga hal yang bikin rosetta kamu beda.' },
-  { id:'v7', title:'Tour Studio Rumah: Kamar 3x3 Jadi Studio Konten', channel:'Ruang Kecil', emoji:'🏠', thumb:'🛋️', grad:GRADS[7], dur:'15:02', views:298000, age:'1 bulan lalu', subs:210000, likes:15200, tags:['Vlog','Ngonten'],
-    desc:'Penataan cahaya, akustik, dan penyimpanan barang di ruang sempit.' },
-  { id:'v8', title:'Kenapa Video Kamu Sepi? 7 Kesalahan Editing', channel:'Ngonten Santai', emoji:'🎬', thumb:'✂️', grad:GRADS[1], dur:'14:55', views:176000, age:'4 hari lalu', subs:156000, likes:9900, tags:['Ngonten','Tutorial'],
-    desc:'Dari pacing yang terlalu lambat sampai audio yang tidak pernah dinormalisasi.' },
-  { id:'v9', title:'Resep Cold Brew Rumahan yang Nggak Asam', channel:'Seduh Manual', emoji:'🧊', thumb:'🥃', grad:GRADS[0], dur:'07:31', views:78000, age:'6 hari lalu', subs:65000, likes:4200, tags:['Kopi','Tutorial'],
-    desc:'Rasio 1:8, 16 jam di kulkas, dan cara menyaring biar hasilnya bersih.' },
-  { id:'v10', title:'Setup Meja Kerja Minimalis 2026', channel:'Ruang Kecil', emoji:'🏠', thumb:'🖥️', grad:GRADS[5], dur:'11:26', views:342000, age:'2 minggu lalu', subs:210000, likes:18700, tags:['Review','Vlog'],
-    desc:'Monitor tunggal, laci kabel, dan lampu hangat 2700K untuk ruangan kecil.' },
-  { id:'v11', title:'Bikin Website Portfolio 30 Menit Pakai HTML & CSS', channel:'Kode Kafe', emoji:'💻', thumb:'🌐', grad:GRADS[3], dur:'31:08', views:228000, age:'1 minggu lalu', subs:342000, likes:13600, tags:['Ngoding','Tutorial'],
-    desc:'Struktur semantik, CSS grid, dan deploy gratis ke hosting statis.' },
-  { id:'v12', title:'Ngopi Sambil Bahas Startup: Ide Itu Murah?', channel:'Sepulang Ngopi', emoji:'☕', thumb:'📈', grad:GRADS[2], dur:'48:12', views:54000, age:'3 hari lalu', subs:412000, likes:2700, tags:['Vlog','Review'],
-    desc:'Obrolan santai soal validasi ide, modal awal, dan kenapa banyak yang berhenti di bulan ketiga.' }
-];
-
-const DEFAULT_COMMENTS = [
-  { by:'Rani', text:'Ini yang gue cari dari tadi, makasih banget!', at:'2 hari lalu' },
-  { by:'Bagas', text:'Suaranya enak didengar, lanjut bikin seri kayak gini ya.', at:'1 hari lalu' },
-  { by:'Tiara', text:'Langsung gue coba sore ini. Nanti gue kabari hasilnya ☕', at:'10 jam lalu' }
-];
-
-/* ---------- State tersimpan ---------- */
-const STORE_KEY = 'seduhtube.v1';
-let store = { custom:[], likes:{}, subs:{}, comments:{} };
-try {
-  store = Object.assign(store, JSON.parse(localStorage.getItem(STORE_KEY) || '{}'));
-} catch (e) { /* abaikan data rusak */ }
-const save = () => {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {}
+window.SEDUH_CONFIG = {
+  SUPABASE_URL: "https://PROYEKMU.supabase.co",
+  SUPABASE_ANON_KEY: "KUNCI_ANON_DARI_SUPABASE"
 };
+</script>
 
-const videos = () => [...store.custom, ...VIDEOS];
-const byId   = id => videos().find(v => v.id === id);
+<script>
+(function () {
+  'use strict';
 
-/* ---------- Elemen ---------- */
-const homeView  = $('#home-view');
-const watchView = $('#watch-view');
-const grid      = $('#grid');
-const sidebar   = $('#sidebar');
-const backdrop  = $('#backdrop');
-const modal     = $('#modal');
+  /* ==========================================================
+     UTILITAS UMUM
+     ========================================================== */
+  var $  = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
-const filters = { q:'', tag:'Semua' };
-const TAGS = ['Semua','Kopi','Ngoding','Vlog','Musik','Ngonten','Review','Tutorial'];
-
-/* ---------- Toast ---------- */
-let toastTimer;
-function toast(msg){
-  const el = $('#toast');
-  el.textContent = msg;
-  el.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
-}
-
-/* ---------- Kartu ---------- */
-function cardHTML(v){
-  return `
-  <a class="card" href="#/watch/${encodeURIComponent(v.id)}">
-    <div class="thumb" style="background:${v.grad}">
-      <span class="thumb-emoji">${v.thumb}</span>
-      <span class="badge">${v.dur}</span>
-    </div>
-    <div class="meta">
-      <div class="avatar" style="background:${v.grad}">${v.emoji}</div>
-      <div>
-        <h3 class="title">${esc(v.title)}</h3>
-        <p class="channel">${esc(v.channel)}</p>
-        <p class="stats">${fmtViews(v.views)} · ${v.age}</p>
-      </div>
-    </div>
-  </a>`;
-}
-
-function miniHTML(v){
-  return `
-  <a class="mini" href="#/watch/${encodeURIComponent(v.id)}">
-    <div class="mini-thumb" style="background:${v.grad}">
-      ${v.thumb}<span class="badge">${v.dur}</span>
-    </div>
-    <div class="mini-info">
-      <h4>${esc(v.title)}</h4>
-      <p>${esc(v.channel)}</p>
-      <p>${fmtViews(v.views)} · ${v.age}</p>
-    </div>
-  </a>`;
-}
-
-/* ---------- Beranda ---------- */
-function renderChips(){
-  $('#chips').innerHTML = TAGS.map(t =>
-    `<button class="chip ${t === filters.tag ? 'active' : ''}" data-tag="${t}">${t}</button>`
-  ).join('');
-}
-
-function renderSubs(){
-  const chans = [...new Set(videos().map(v => v.channel))];
-  $('#subs-list').innerHTML = chans.map(c => {
-    const v = videos().find(x => x.channel === c);
-    return `<a class="nav-item" href="#/" data-channel="${esc(c)}">
-      <span class="avatar" style="width:26px;height:26px;font-size:13px;background:${v.grad}">${v.emoji}</span>
-      <span>${esc(c)}</span>
-    </a>`;
-  }).join('');
-}
-
-function renderHome(){
-  stopPlayer();
-  homeView.hidden = false;
-  watchView.hidden = true;
-  document.title = 'Seduh-Tube — Seduh Tontonanmu';
-
-  const q = filters.q.trim().toLowerCase();
-  const list = videos().filter(v => {
-    const okTag = filters.tag === 'Semua' || v.tags.includes(filters.tag);
-    const hay = [v.title, v.channel, ...v.tags].join(' ').toLowerCase();
-    return okTag && (!q || hay.includes(q));
-  });
-
-  grid.innerHTML = list.length
-    ? list.map(cardHTML).join('')
-    : `<p class="empty">Tidak ada video yang cocok. Coba kata kunci lain ☕</p>`;
-}
-
-/* ---------- Player tiruan ---------- */
-let player = { sec:0, dur:0, playing:false, timer:null };
-let currentPlayer = null;
-
-function stopPlayer(){
-  if (player.timer) clearInterval(player.timer);
-  player = { sec:0, dur:0, playing:false, timer:null };
-  currentPlayer = null;
-}
-
-function setupPlayer(v){
-  const el = id => watchView.querySelector(id);
-  const fill = el('#progress-fill');
-  const dot  = el('#progress-dot');
-  const label = el('#time-label');
-  const overlay = el('#player-overlay');
-  const overlayBtn = el('#big-play');
-  const toggle = el('#play-toggle');
-  const playerEl = el('#player');
-
-  player = { sec:0, dur: Math.max(toSec(v.dur), 1), playing:false, timer:null };
-
-  function paint(){
-    const p = player.dur ? player.sec / player.dur : 0;
-    fill.style.width = (p * 100) + '%';
-    dot.style.left = (p * 100) + '%';
-    label.textContent = fmtTime(player.sec) + ' / ' + v.dur;
-  }
-  function setPlay(on){
-    player.playing = on;
-    overlay.classList.toggle('hidden', on);
-    toggle.textContent = on ? '⏸' : '▶';
-    if (overlayBtn) overlayBtn.textContent = '▶';
-  }
-  function togglePlay(){ setPlay(!player.playing); }
-  function seek(ratio){
-    player.sec = Math.min(player.dur, Math.max(0, Math.round(ratio * player.dur)));
-    paint();
+  var ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  function esc(v) {
+    return String(v === null || v === undefined ? '' : v).replace(/[&<>"']/g, function (c) { return ESC_MAP[c]; });
   }
 
-  player.timer = setInterval(() => {
-    if (!player.playing) return;
-    player.sec++;
-    if (player.sec >= player.dur) { player.sec = player.dur; setPlay(false); }
-    paint();
-  }, 1000);
+  var GRADS = [
+    'linear-gradient(135deg,#241a12,#5b3a1e 55%,#c07a35)',
+    'linear-gradient(135deg,#12212b,#1e4655 55%,#3f8fa8)',
+    'linear-gradient(135deg,#1e1424,#432a55 55%,#8a5cb0)',
+    'linear-gradient(135deg,#0f1f16,#1f4a2e 55%,#4e9c62)',
+    'linear-gradient(135deg,#2a1216,#5c2229 55%,#b5565f)',
+    'linear-gradient(135deg,#1a1a24,#33344a 55%,#6f7296)',
+    'linear-gradient(135deg,#2b1a0e,#7a4a18 55%,#e0a44c)',
+    'linear-gradient(135deg,#101c22,#24404a 55%,#5f9aa8)'
+  ];
+  var CATEGORIES = ['Semua', 'Kopi', 'Ngoding', 'Vlog', 'Musik', 'Ngonten', 'Review', 'Tutorial'];
 
-  currentPlayer = { toggle: togglePlay, seek };
+  function grad(v) {
+    var i = Number(v && v.gradient);
+    if (!isFinite(i)) i = 0;
+    return GRADS[((i % GRADS.length) + GRADS.length) % GRADS.length];
+  }
 
-  overlay.addEventListener('click', togglePlay);
-  toggle.addEventListener('click', e => { e.stopPropagation(); togglePlay(); });
+  function fmtNum(n) {
+    n = Number(n) || 0;
+    if (n >= 1e9) return (n / 1e9).toFixed(1).replace('.', ',') + ' M';
+    if (n >= 1e6) return (n / 1e6).toFixed(1).replace('.', ',') + ' jt';
+    if (n >= 1e3) return (n / 1e3).toFixed(n >= 1e4 ? 0 : 1).replace('.', ',') + ' rb';
+    return String(n);
+  }
 
-  playerEl.addEventListener('click', e => {
-    if (e.target.closest('.controls') || e.target.closest('.progress')) return;
-    togglePlay();
-  });
+  function fmtViews(n) { return fmtNum(n) + ' tayangan'; }
 
-  el('#progress').addEventListener('click', e => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    seek((e.clientX - rect.left) / rect.width);
-  });
+  function fmtDur(sec) {
+    var s = Math.max(0, Math.round(Number(sec) || 0));
+    var h = Math.floor(s / 3600);
+    var m = Math.floor((s % 3600) / 60);
+    var d = s % 60;
+    if (h > 0) return h + ':' + String(m).padStart(2, '0') + ':' + String(d).padStart(2, '0');
+    return m + ':' + String(d).padStart(2, '0');
+  }
 
-  el('#fs-btn').addEventListener('click', () => {
-    if (document.fullscreenElement) document.exitFullscreen();
-    else if (playerEl.requestFullscreen) playerEl.requestFullscreen();
-    else toast('Browser ini belum mendukung mode layar penuh');
-  });
-
-  paint();
-}
-
-/* ---------- Halaman tonton ---------- */
-function commentNode(c){
-  return `<div class="comment">
-    <div class="avatar">${esc((c.by || 'A')[0].toUpperCase())}</div>
-    <div>
-      <p class="c-head"><b>${esc(c.by)}</b><span>${esc(c.at || 'baru saja')}</span></p>
-      <p>${esc(c.text)}</p>
-    </div>
-  </div>`;
-}
-
-function renderComments(id){
-  const list = store.comments[id] || DEFAULT_COMMENTS;
-  const box = watchView.querySelector('.comment-list');
-  const head = watchView.querySelector('.comments h2');
-  if (!box || !head) return;
-  head.textContent = list.length + ' Komentar';
-  box.innerHTML = list.map(commentNode).join('');
-}
-
-function renderWatch(id){
-  const v = byId(id);
-  if (!v) { location.hash = '#/'; return; }
-
-  const liked  = !!store.likes[v.id];
-  const subbed = !!store.subs[v.channel];
-  const comments = store.comments[v.id] || DEFAULT_COMMENTS;
-
-  homeView.hidden = true;
-  watchView.hidden = false;
-  document.title = v.title + ' — Seduh-Tube';
-
-  watchView.innerHTML = `
-  <div class="watch">
-    <div class="watch-main">
-      <div class="player" id="player">
-        <div class="player-art" style="background:${v.grad}"><span>${v.thumb}</span></div>
-        <div class="player-overlay" id="player-overlay">
-          <button class="big-play" id="big-play" aria-label="Putar">▶</button>
-        </div>
-        <div class="player-ui">
-          <div class="progress" id="progress">
-            <div class="progress-fill" id="progress-fill"></div>
-            <div class="progress-dot" id="progress-dot"></div>
-          </div>
-          <div class="controls">
-            <button id="play-toggle" aria-label="Putar atau jeda">▶</button>
-            <span class="time" id="time-label">0:00 / ${v.dur}</span>
-            <span class="spacer"></span>
-            <span class="quality">Seduh 1080p</span>
-            <button id="fs-btn" aria-label="Layar penuh">⛶</button>
-          </div>
-        </div>
-      </div>
-
-      <h1 class="watch-title">${esc(v.title)}</h1>
-
-      <div class="watch-meta">
-        <div class="chan">
-          <div class="avatar big" style="background:${v.grad}">${v.emoji}</div>
-          <div>
-            <p class="chan-name">${esc(v.channel)}</p>
-            <p class="chan-subs">${fmtNum(v.subs)} pelanggan</p>
-          </div>
-          <button class="btn ${subbed ? 'ghost' : ''}" id="sub-btn">
-            ${subbed ? 'Berhenti langganan' : 'Langganan'}
-          </button>
-        </div>
-        <div class="actions">
-          <button class="pill ${liked ? 'on' : ''}" id="like-btn">👍 ${fmtNum(v.likes + (liked ? 1 : 0))}</button>
-          <button class="pill" id="share-btn">↗ Bagikan</button>
-          <button class="pill" id="save-btn">🔖 Simpan</button>
-        </div>
-      </div>
-
-      <div class="desc">
-        <p class="desc-stats">${fmtViews(v.views)} · ${v.age}</p>
-        <p>${esc(v.desc)}</p>
-        <p class="desc-tags">${v.tags.map(t => '#' + t.replace(/\s+/g, '')).join(' ')}</p>
-      </div>
-
-      <section class="comments">
-        <h2>${comments.length} Komentar</h2>
-        <form class="comment-form" id="comment-form">
-          <div class="avatar">S</div>
-          <input name="text" required maxlength="240" placeholder="Tambah komentar santai..." />
-          <button class="btn" type="submit">Kirim</button>
-        </form>
-        <div class="comment-list">${comments.map(commentNode).join('')}</div>
-      </section>
-    </div>
-
-    <aside class="watch-side">
-      <p class="side-title">Berikutnya</p>
-      ${videos().filter(x => x.id !== v.id).slice(0, 8).map(miniHTML).join('')}
-    </aside>
-  </div>`;
-
-  window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
-  closeSidebar();
-  setupPlayer(v);
-
-  /* Aksi: suka */
-  const likeBtn = watchView.querySelector('#like-btn');
-  likeBtn.addEventListener('click', () => {
-    store.likes[v.id] = !store.likes[v.id];
-    save();
-    const on = store.likes[v.id];
-    likeBtn.classList.toggle('on', on);
-    likeBtn.textContent = '👍 ' + fmtNum(v.likes + (on ? 1 : 0));
-    toast(on ? 'Kamu menyukai video ini' : 'Batal menyukai');
-  });
-
-  /* Aksi: langganan */
-  const subBtn = watchView.querySelector('#sub-btn');
-  subBtn.addEventListener('click', () => {
-    store.subs[v.channel] = !store.subs[v.channel];
-    save();
-    const on = store.subs[v.channel];
-    subBtn.textContent = on ? 'Berhenti langganan' : 'Langganan';
-    subBtn.classList.toggle('ghost', on);
-    toast(on ? 'Berlangganan ' + v.channel : 'Berhenti berlangganan');
-  });
-
-  /* Aksi: bagikan & simpan */
-  watchView.querySelector('#share-btn').addEventListener('click', async () => {
-    const url = location.href;
-    try {
-      await navigator.clipboard.writeText(url);
-      toast('Tautan video disalin');
-    } catch (e) {
-      toast('Salin manual: ' + url);
+  function parseDur(text) {
+    var raw = String(text || '').trim();
+    if (!raw) return null;
+    var parts = raw.split(':');
+    if (parts.length < 2 || parts.length > 3) return null;
+    var nums = [];
+    for (var i = 0; i < parts.length; i++) {
+      if (!/^\d{1,3}$/.test(parts[i])) return null;
+      nums.push(parseInt(parts[i], 10));
     }
-  });
-  watchView.querySelector('#save-btn').addEventListener('click', () => toast('Video disimpan ke daftar tonton'));
+    if (parts.length === 2) return nums[0] * 60 + nums[1];
+    return nums[0] * 3600 + nums[1] * 60 + nums[2];
+  }
 
-  /* Komentar */
-  const form = watchView.querySelector('#comment-form');
-  form.addEventListener('submit', e => {
+  function timeAgo(iso) {
+    var t = new Date(iso).getTime();
+    if (!isFinite(t)) return '';
+    var s = Math.floor((Date.now() - t) / 1000);
+    if (s < 60) return 'baru saja';
+    var m = Math.floor(s / 60);
+    if (m < 60) return m + ' menit lalu';
+    var h = Math.floor(m / 60);
+    if (h < 24) return h + ' jam lalu';
+    var d = Math.floor(h / 24);
+    if (d < 30) return d + ' hari lalu';
+    var mo = Math.floor(d / 30);
+    if (mo < 12) return mo + ' bulan lalu';
+    return Math.floor(mo / 12) + ' tahun lalu';
+  }
+
+  function initials(name) {
+    var w = String(name || 'S').trim().split(/\s+/).slice(0, 2);
+    return w.map(function (x) { return x.charAt(0); }).join('').toUpperCase() || 'S';
+  }
+
+  function debounce(fn, ms) {
+    var t;
+    return function () {
+      var args = arguments, self = this;
+      clearTimeout(t);
+      t = setTimeout(function () { fn.apply(self, args); }, ms);
+    };
+  }
+
+  /* ==========================================================
+     KLIEN SUPABASE + PEMERIKSAAN KONFIGURASI
+     ========================================================== */
+  var CFG = window.SEDUH_CONFIG || {};
+  var configReady =
+    CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY &&
+    CFG.SUPABASE_URL.indexOf('http') === 0 &&
+    CFG.SUPABASE_ANON_KEY.length > 40 &&
+    CFG.SUPABASE_URL.indexOf('PROYEKMU') === -1;
+
+  var sb = null;
+  if (configReady && window.supabase && window.supabase.createClient) {
+    sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+    });
+  }
+
+  var state = {
+    user: null,
+    profile: null,
+    myLikes: new Set(),
+    viewed: new Set(),
+    route: { name: 'home' },
+    authMode: 'in',
+    watch: null
+  };
+
+  /* ==========================================================
+     TOAST
+     ========================================================== */
+  var toastTimer;
+  function toast(message, kind) {
+    var el = $('#toast');
+    if (!el) return;
+    el.textContent = message;
+    el.className = 'toast show' + (kind === 'error' ? ' error' : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.className = 'toast'; }, 3400);
+  }
+
+  /* ==========================================================
+     POTONGAN TAMPILAN
+     ========================================================== */
+  function skeletonGrid(count) {
+    var items = '';
+    for (var i = 0; i < (count || 8); i++) {
+      items += '<div><div class="sk thumb"></div>' +
+        '<div style="display:flex;gap:12px;padding-top:12px">' +
+        '<div class="sk" style="width:36px;height:36px;border-radius:50%"></div>' +
+        '<div style="flex:1"><div class="sk line" style="width:88%"></div>' +
+        '<div class="sk line" style="width:56%"></div></div></div></div>';
+    }
+    return '<div class="grid">' + items + '</div>';
+  }
+
+  function boxHTML(title, text) {
+    return '<div class="box"><h3>' + esc(title) + '</h3><p>' + esc(text) + '</p></div>';
+  }
+
+  function chipsHTML(active) {
+    return '<div class="chips">' + CATEGORIES.map(function (c) {
+      var href = c === 'Semua' ? '#/' : '#/kategori/' + encodeURIComponent(c);
+      var on = c === (active || 'Semua');
+      return '<a class="chip' + (on ? ' active' : '') + '" href="' + href + '">' + esc(c) + '</a>';
+    }).join('') + '</div>';
+  }
+
+  function cardHTML(v) {
+    return '<a class="card" href="#/watch/' + esc(v.id) + '">' +
+      '<div class="thumb" style="background:' + grad(v) + '">' +
+        '<span class="thumb-emoji">' + esc(v.thumbnail_emoji || '🎬') + '</span>' +
+        '<span class="badge">' + fmtDur(v.duration_seconds) + '</span>' +
+      '</div>' +
+      '<div class="meta">' +
+        '<div class="avatar">' + esc(initials(v.channel_name)) + '</div>' +
+        '<div class="info">' +
+          '<p class="v-title">' + esc(v.title) + '</p>' +
+          '<p class="v-chan">' + esc(v.channel_name) + '</p>' +
+          '<p class="v-stats">' + fmtViews(v.view_count) + ' · ' + esc(timeAgo(v.published_at)) + '</p>' +
+        '</div>' +
+      '</div>' +
+    '</a>';
+  }
+
+  function miniHTML(v) {
+    return '<a class="mini" href="#/watch/' + esc(v.id) + '">' +
+      '<div class="mini-thumb" style="background:' + grad(v) + '">' + esc(v.thumbnail_emoji || '🎬') + '</div>' +
+      '<div class="mini-info">' +
+        '<h4>' + esc(v.title) + '</h4>' +
+        '<p>' + esc(v.channel_name) + '</p>' +
+        '<p>' + fmtViews(v.view_count) + ' · ' + esc(timeAgo(v.published_at)) + '</p>' +
+      '</div>' +
+    '</a>';
+  }
+
+  /* ==========================================================
+     AUTENTIKASI
+     ========================================================== */
+  async function ensureProfile(user) {
+    if (!user) return null;
+    if (state.profile && state.profile.id === user.id) return state.profile;
+
+    var res = await sb.from('profiles')
+      .select('id,username,display_name,avatar_emoji,bio')
+      .eq('id', user.id)
+      .maybeSingle();
+
+    if (res.data) { state.profile = res.data; return res.data; }
+
+    var meta = user.user_metadata || {};
+    var base = String(user.email || 'kreator').split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, '');
+    if (!base || base.length < 3) base = 'kreator';
+    var display = String(meta.display_name || base).slice(0, 60);
+
+    var ins = await sb.from('profiles').insert({
+      id: user.id,
+      username: (base.slice(0, 20) + Math.floor(100 + Math.random() * 900)).slice(0, 30),
+      display_name: display || 'Kreator Seduh-Tube'
+    }).select('id,username,display_name,avatar_emoji,bio').maybeSingle();
+
+    state.profile = ins.data || { id: user.id, username: base, display_name: display, avatar_emoji: '☕' };
+    return state.profile;
+  }
+
+  async function applyUser(user, rerender) {
+    state.user = user || null;
+    state.profile = null;
+    state.myLikes = new Set();
+
+    if (user) {
+      await ensureProfile(user);
+      var likes = await sb.from('likes').select('video_id').eq('user_id', user.id);
+      (likes.data || []).forEach(function (row) { state.myLikes.add(row.video_id); });
+    }
+
+    renderAuthArea();
+    if (rerender) route();
+  }
+
+  async function loadSession() {
+    var res = await sb.auth.getSession();
+    var session = res && res.data ? res.data.session : null;
+    await applyUser(session ? session.user : null, false);
+
+    sb.auth.onAuthStateChange(async function (_event, s) {
+      var nextId = s && s.user ? s.user.id : null;
+      var nowId = state.user ? state.user.id : null;
+      if (nextId === nowId) return;
+      await applyUser(s && s.user ? s.user : null, true);
+    });
+  }
+
+  function renderAuthArea() {
+    var area = $('#auth-area');
+    if (!area) return;
+
+    if (state.user) {
+      var name = (state.profile && state.profile.display_name) || state.user.email || 'Akun';
+      area.innerHTML =
+        '<button class="avatar-btn" id="user-btn" title="' + esc(name) + '" aria-label="Menu akun">' +
+          esc(initials(name)) +
+        '</button>' +
+        '<div class="user-menu" id="user-menu" hidden>' +
+          '<p class="um-name">' + esc(name) + '</p>' +
+          '<p class="um-mail">' + esc(state.user.email || '') + '</p>' +
+          '<button type="button" id="logout-btn">Keluar dari akun</button>' +
+        '</div>';
+
+      var btn = $('#user-btn');
+      var menu = $('#user-menu');
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        menu.hidden = !menu.hidden;
+      });
+      $('#logout-btn').addEventListener('click', async function () {
+        menu.hidden = true;
+        await sb.auth.signOut();
+        toast('Kamu sudah keluar.');
+      });
+    } else {
+      area.innerHTML = '<button class="btn ghost" id="login-btn" type="button">Masuk</button>';
+      $('#login-btn').addEventListener('click', function () { openAuth('in'); });
+    }
+  }
+
+  function setAuthMode(mode) {
+    state.authMode = mode;
+    var isUp = mode === 'up';
+    $$('.tab').forEach(function (t) { t.classList.toggle('active', t.dataset.tab === mode); });
+    $('#name-field').hidden = !isUp;
+    $('#auth-title').textContent = isUp ? 'Buat akun Seduh-Tube' : 'Masuk ke Seduh-Tube';
+    $('#auth-sub').textContent = isUp
+      ? 'Cukup satu akun untuk mengunggah, memberi suka, dan berkomentar.'
+      : 'Lanjutkan menonton dan kelola video milikmu.';
+    $('#auth-submit').textContent = isUp ? 'Daftar sekarang' : 'Masuk';
+    var pass = $('#auth-form [name="password"]');
+    pass.setAttribute('autocomplete', isUp ? 'new-password' : 'current-password');
+    setMsg('#auth-msg', '');
+  }
+
+  function setMsg(sel, text, kind) {
+    var el = $(sel);
+    if (!el) return;
+    el.textContent = text || '';
+    el.className = 'form-msg' + (kind ? ' ' + kind : '');
+  }
+
+  function openAuth(mode) {
+    setAuthMode(mode || 'in');
+    $('#auth-modal').hidden = false;
+    setTimeout(function () {
+      var first = $('#name-field').hidden ? $('#auth-form [name="email"]') : $('#auth-form [name="display_name"]');
+      if (first) first.focus();
+    }, 60);
+  }
+
+  function requireAuth() {
+    openAuth('in');
+    toast('Masuk dulu untuk melanjutkan.');
+    return false;
+  }
+
+  async function submitAuth(e) {
     e.preventDefault();
-    const text = form.text.value.trim();
-    if (!text) return;
-    const list = store.comments[v.id] ? store.comments[v.id].slice() : DEFAULT_COMMENTS.slice();
-    list.unshift({ by:'Saya', text, at:'baru saja' });
-    store.comments[v.id] = list;
-    save();
-    form.reset();
-    renderComments(v.id);
-    toast('Komentar ditambahkan');
-  });
-}
+    var form = e.currentTarget;
+    var email = String(form.email.value || '').trim();
+    var password = String(form.password.value || '');
+    var display = String(form.display_name ? form.display_name.value : '').trim();
+    var isUp = state.authMode === 'up';
 
-/* ---------- Router ---------- */
-function route(){
-  const m = location.hash.match(/^#\/watch\/(.+)$/);
-  if (m) renderWatch(decodeURIComponent(m[1]));
-  else renderHome();
-}
+    if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+      return setMsg('#auth-msg', 'Alamat email belum benar.', 'err');
+    }
+    if (password.length < 6) {
+      return setMsg('#auth-msg', 'Kata sandi minimal 6 karakter.', 'err');
+    }
+    if (isUp && display.length < 2) {
+      return setMsg('#auth-msg', 'Nama tampilan minimal 2 karakter.', 'err');
+    }
 
-/* ---------- Sidebar mobile ---------- */
-const openSidebar = () => { sidebar.classList.add('open'); backdrop.classList.add('show'); };
-const closeSidebar = () => { sidebar.classList.remove('open'); backdrop.classList.remove('show'); };
+    var btn = $('#auth-submit');
+    btn.disabled = true;
+    setMsg('#auth-msg', 'Memproses…');
 
-$('#menu-btn').addEventListener('click', () => {
-  sidebar.classList.contains('open') ? closeSidebar() : openSidebar();
-});
-backdrop.addEventListener('click', closeSidebar);
+    try {
+      if (isUp) {
+        var up = await sb.auth.signUp({
+          email: email,
+          password: password,
+          options: { data: { display_name: display } }
+        });
+        if (up.error) throw up.error;
+        if (!up.data.session) {
+          setMsg('#auth-msg', 'Pendaftaran berhasil. Cek kotak masuk email untuk mengonfirmasi akun, lalu masuk kembali.', 'ok');
+          form.reset();
+          btn.disabled = false;
+          return;
+        }
+        setMsg('#auth-msg', 'Akun dibuat. Selamat menyeduh!', 'ok');
+      } else {
+        var signIn = await sb.auth.signInWithPassword({ email: email, password: password });
+        if (signIn.error) throw signIn.error;
+      }
 
-/* ---------- Pencarian & chip ---------- */
-$('#search-form').addEventListener('submit', e => {
-  e.preventDefault();
-  filters.q = $('#search-input').value;
-  if (location.hash && location.hash !== '#/') location.hash = '#/';
-  else renderHome();
-});
+      form.reset();
+      $('#auth-modal').hidden = true;
+      toast(isUp ? 'Selamat datang di Seduh-Tube!' : 'Berhasil masuk. Selamat menonton.');
+    } catch (err) {
+      setMsg('#auth-msg', humanError(err), 'err');
+    } finally {
+      btn.disabled = false;
+    }
+  }
 
-$('#chips').addEventListener('click', e => {
-  const chip = e.target.closest('.chip');
-  if (!chip) return;
-  filters.tag = chip.dataset.tag;
-  renderChips();
-  renderHome();
-});
+  function humanError(err) {
+    var m = (err && err.message) ? err.message : String(err);
+    if (/Invalid login credentials/i.test(m)) return 'Email atau kata sandi tidak cocok.';
+    if (/already registered/i.test(m)) return 'Email ini sudah terdaftar. Silakan masuk.';
+    if (/Email not confirmed/i.test(m)) return 'Email belum dikonfirmasi. Periksa kotak masukmu.';
+    if (/rate limit|too many/i.test(m)) return 'Terlalu banyak percobaan. Tunggu sebentar lagi.';
+    if (/duplicate key/i.test(m)) return 'Data ini sudah ada.';
+    if (/permission denied|row-level security/i.test(m)) return 'Akses ditolak. Pastikan kebijakan RLS sudah terpasang.';
+    if (/Failed to fetch|NetworkError/i.test(m)) return 'Tidak dapat menghubungi server. Periksa koneksi dan URL Supabase.';
+    return m;
+  }
 
-$('#subs-list').addEventListener('click', e => {
-  const item = e.target.closest('[data-channel]');
-  if (!item) return;
-  e.preventDefault();
-  filters.q = item.dataset.channel;
-  filters.tag = 'Semua';
-  $('#search-input').value = item.dataset.channel;
-  renderChips();
-  if (location.hash && location.hash !== '#/') location.hash = '#/';
-  else renderHome();
-  closeSidebar();
-});
+  /* ==========================================================
+     ROUTING
+     ========================================================== */
+  function parseHash() {
+    var raw = location.hash.replace(/^#\/?/, '');
+    var parts = raw.split('/').filter(function (x) { return x !== ''; });
+    if (parts[0] === 'watch' && parts[1]) return { name: 'watch', id: decodeURIComponent(parts[1]) };
+    if (parts[0] === 'kategori' && parts[1]) return { name: 'home', category: decodeURIComponent(parts.slice(1).join('/')) };
+    if (parts[0] === 'cari') return { name: 'search', q: decodeURIComponent(parts.slice(1).join('/')) };
+    return { name: 'home' };
+  }
 
-/* ---------- Unggah video ---------- */
-const openModal = () => { modal.hidden = false; setTimeout(() => $('#upload-form [name=title]').focus(), 30); };
-const closeModal = () => { modal.hidden = true; };
+  async function route() {
+    closeSidebar();
+    var r = parseHash();
+    state.route = r;
+    paintSidebar(r);
 
-$('#upload-btn').addEventListener('click', openModal);
-$('#modal-close').addEventListener('click', closeModal);
-$('#modal-cancel').addEventListener('click', closeModal);
-modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) closeModal(); });
+    if (r.name === 'watch') { await renderWatch(r.id); return; }
+    if (r.name === 'search') { await renderSearch(r.q); return; }
+    await renderHome(r.category || 'Semua');
+  }
 
-$('#upload-form').addEventListener('submit', e => {
-  e.preventDefault();
-  const f = e.target;
-  const emoji = f.emoji.value.trim() || '☕';
-  const dur = f.dur.value.trim() || '10:00';
-  if (!/^\d{1,2}:\d{2}$/.test(dur)) { toast('Format durasi harus mm:ss'); return; }
+  function paintSidebar(r) {
+    $$('#cat-nav .nav-item').forEach(function (a) {
+      var cat = decodeURIComponent(a.getAttribute('href').replace('#/kategori/', ''));
+      var on = r.name === 'home' && r.category === cat;
+      a.classList.toggle('active', on);
+    });
+    var beranda = $('[data-nav="home"]');
+    if (beranda) beranda.classList.toggle('active', r.name === 'home' && !r.category);
+  }
 
-  store.custom.unshift({
-    id: 'c' + Date.now(),
-    title: f.title.value.trim(),
-    channel: f.channel.value.trim(),
-    emoji,
-    thumb: emoji,
-    grad: GRADS[Math.floor(Math.random() * GRADS.length)],
-    dur,
-    views: Math.floor(Math.random() * 900) + 12,
-    age: 'baru saja',
-    subs: 1200,
-    likes: 0,
-    tags: [f.tag.value],
-    desc: f.desc.value.trim() || 'Video baru di Seduh-Tube. Selamat menyeduh tontonan!'
-  });
-  save();
-  renderSubs();
-  closeModal();
-  f.reset();
-  filters.q = '';
-  filters.tag = 'Semua';
-  $('#search-input').value = '';
-  renderChips();
-  if (location.hash && location.hash !== '#/') location.hash = '#/';
-  else renderHome();
-  toast('Video berhasil diunggah ☕');
-});
+  function buildCategoryNav() {
+    var nav = $('#cat-nav');
+    if (!nav) return;
+    nav.innerHTML = CATEGORIES.filter(function (c) { return c !== 'Semua'; }).map(function (c) {
+      return '<a class="nav-item" href="#/kategori/' + encodeURIComponent(c) + '">' +
+        '<span class="ico">•</span> ' + esc(c) + '</a>';
+    }).join('');
+  }
 
-/* ---------- Keyboard: spasi untuk putar/jeda ---------- */
-document.addEventListener('keydown', e => {
-  if (!currentPlayer) return;
-  if (e.target.matches('input, textarea, select')) return;
-  if (e.code === 'Space') { e.preventDefault(); currentPlayer.toggle(); }
-  if (e.key === 'ArrowRight') currentPlayer.seek(Math.min(1, (player.sec + 5) / player.dur));
-  if (e.key === 'ArrowLeft')  currentPlayer.seek(Math.max(0, (player.sec - 5) / player.dur));
-});
+  /* ==========================================================
+     BERANDA
+     ========================================================== */
+  async function renderHome(category) {
+    var main = $('#main');
+    var cat = category || 'Semua';
+    main.innerHTML = chipsHTML(cat) + skeletonGrid(8);
 
-/* ---------- Mulai ---------- */
-window.addEventListener('hashchange', route);
-renderChips();
-renderSubs();
-route();
+    var query = sb.from('video_feed').select('*').order('published_at', { ascending: false }).limit(60);
+    if (cat !== 'Semua') query = query.eq('category', cat);
+
+    var res = await query;
+    if (res.error) {
+      main.innerHTML = chipsHTML(cat) + boxHTML('Beranda gagal dimuat', res.error.message);
+      toast('Gagal memuat beranda.', 'error');
+      return;
+    }
+
+    var videos = res.data || [];
+    var body = videos.length
+      ? '<div class="grid">' + videos.map(cardHTML).join('') + '</div>'
+      : boxHTML('Belum ada video di sini', 'Tekan tombol + di kanan atas untuk mengunggah video pertama.');
+
+    main.innerHTML = chipsHTML(cat) + body;
+  }
+
+  /* ==========================================================
+     PENCARIAN
+     ========================================================== */
+  function performSearch(term) {
+    var q = String(term || '').trim();
+    if (!q) { location.hash = '#/'; return; }
+    location.hash = '#/cari/' + encodeURIComponent(q);
+  }
+
+  async function renderSearch(term) {
+    var main = $('#main');
+    var q = String(term || '').trim();
+    if (!q) { location.hash = '#/'; return; }
+
+    main.innerHTML = skeletonGrid(6);
+
+    var res = await sb.rpc('search_videos', { p_q: q, p_lim: 60 });
+    if (res.error) {
+      main.innerHTML = '<h1 class="page-title">Pencarian</h1>' +
+        boxHTML('Pencarian gagal dijalankan', res.error.message);
+      return;
+    }
+
+    var videos = res.data || [];
+    var body = videos.length
+      ? '<div class="grid">' + videos.map(cardHTML).join('') + '</div>'
+      : boxHTML('Tidak ada hasil untuk “' + q + '”', 'Coba kata lain yang lebih umum, misalnya "kopi", "koding", atau "vlog".');
+
+    main.innerHTML =
+      '<h1 class="page-title">Hasil pencarian “' + esc(q) + '”</h1>' +
+      '<p class="page-sub">' + videos.length + ' video ditemukan, diurutkan dari yang paling relevan.</p>' +
+      body;
+  }
+
+  /* ==========================================================
+     HALAMAN TONTON
+     ========================================================== */
+  function playerHTML(v) {
+    var url = String(v.video_url || '').trim();
+    if (url) {
+      var yt = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{6,})/i);
+      if (yt) {
+        return '<div class="player"><iframe src="https://www.youtube.com/embed/' + esc(yt[1]) + '" ' +
+          'title="' + esc(v.title) + '" allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture" allowfullscreen></iframe></div>';
+      }
+      if (/\.(mp4|webm|ogv|ogg)(\?|#|$)/i.test(url)) {
+        return '<div class="player"><video src="' + esc(url) + '" controls playsinline preload="metadata"></video></div>';
+      }
+    }
+
+    var dur = Math.max(1, Number(v.duration_seconds) || 60);
+    return '<div class="player" id="sim-player" style="background:' + grad(v) + '">' +
+      '<div class="player-art">' + esc(v.thumbnail_emoji || '🎬') + '</div>' +
+      '<div class="player-overlay" data-play><div class="big-play">▶</div></div>' +
+      '<div class="player-ui">' +
+        '<div class="progress" data-bar>' +
+          '<div class="progress-fill" data-fill></div>' +
+          '<div class="progress-dot" data-dot></div>' +
+        '</div>' +
+        '<div class="controls">' +
+          '<button class="p-play" data-toggle aria-label="Putar atau jeda">▶</button>' +
+          '<span data-time>0:00 / ' + fmtDur(dur) + '</span>' +
+          '<span class="spacer"></span>' +
+          '<span style="opacity:.75">Pratinjau</span>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function mountSimPlayer(root, duration) {
+    if (!root) return;
+    var dur = Math.max(1, Number(duration) || 60);
+    var fill = root.querySelector('[data-fill]');
+    var dot = root.querySelector('[data-dot]');
+    var bar = root.querySelector('[data-bar]');
+    var timeEl = root.querySelector('[data-time]');
+    var toggle = root.querySelector('[data-toggle]');
+    var overlay = root.querySelector('[data-play]');
+    var t = 0, timer = null;
+
+    function paint() {
+      var p = Math.min(100, (t / dur) * 100);
+      fill.style.width = p + '%';
+      dot.style.left = p + '%';
+      timeEl.textContent = fmtDur(Math.floor(t)) + ' / ' + fmtDur(dur);
+    }
+    function stop() { clearInterval(timer); timer = null; toggle.textContent = '▶'; }
+    function start() {
+      overlay.hidden = true;
+      if (timer) return;
+      toggle.textContent = '❚❚';
+      timer = setInterval(function () {
+        t = Math.min(dur, t + 0.5);
+        if (t >= dur) stop();
+        paint();
+      }, 500);
+    }
+    function flip() { timer ? stop() : start(); }
+
+    toggle.addEventListener('click', function (e) { e.stopPropagation(); flip(); });
+    overlay.addEventListener('click', start);
+    bar.addEventListener('click', function (e) {
+      var r = bar.getBoundingClientRect();
+      var ratio = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+      t = ratio * dur;
+      paint();
+    });
+    paint();
+  }
+
+  async function renderWatch(id) {
+    var main = $('#main');
+    main.innerHTML = '<div class="watch"><div>' + skeletonGrid(1).replace('class="grid"', 'class="grid" style="grid-template-columns:1fr"') +
+      '</div><div></div></div>';
+
+    var res = await sb.from('video_feed').select('*').eq('id', id).maybeSingle();
+    if (res.error || !res.data) {
+      main.innerHTML = boxHTML('Video tidak ditemukan', 'Tautannya mungkin salah atau video sudah dihapus.');
+      return;
+    }
+    var v = res.data;
+    state.watch = v;
+
+    if (!state.viewed.has(v.id)) {
+      state.viewed.add(v.id);
+      sb.rpc('increment_view', { p_video: v.id }).then(function () {});
+    }
+
+    var relRes = await sb.from('video_feed').select('*')
+      .neq('id', id).order('view_count', { ascending: false }).limit(8);
+    var related = relRes.data || [];
+
+    var comRes = await sb.from('comments')
+      .select('id,body,created_at,user_id,profiles(display_name)')
+      .eq('video_id', id)
+      .order('created_at', { ascending: false })
+      .limit(50);
+    var comments = comRes.data || [];
+
+    var liked = state.myLikes.has(v.id);
+
+    main.innerHTML =
+      '<div class="watch">' +
+        '<div>' +
+          playerHTML(v) +
+          '<h1 class="w-title">' + esc(v.title) + '</h1>' +
+          '<div class="w-meta">' +
+            '<div class="chan">' +
+              '<div class="avatar lg">' + esc(initials(v.channel_name)) + '</div>' +
+              '<div>' +
+                '<p class="chan-name">' + esc(v.channel_name) + '</p>' +
+                '<p class="chan-sub">' + esc(v.category) + ' · ' + esc(timeAgo(v.published_at)) + '</p>' +
+              '</div>' +
+            '</div>' +
+            '<div class="actions">' +
+              '<button class="pill' + (liked ? ' on' : '') + '" id="like-btn">' +
+                (liked ? '❤️' : '🤍') + ' <span id="like-count">' + fmtNum(v.like_count) + '</span>' +
+              '</button>' +
+              '<button class="pill" id="share-btn">🔗 Bagikan</button>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="desc">' +
+            '<p class="desc-stats">' + fmtViews(v.view_count) + ' · ' + fmtNum(v.like_count) + ' suka · ' + fmtNum(v.comment_count) + ' komentar</p>' +
+            '<p>' + (v.description ? esc(v.description) : 'Belum ada deskripsi untuk video ini.') + '</p>' +
+            '<p class="hint">' + fmtDur(v.duration_seconds) + ' · ' + esc(v.category) + '</p>' +
+          '</div>' +
+
+          '<section class="comments">' +
+            '<h2 id="c-count">' + fmtNum(comments.length) + ' komentar</h2>' +
+            '<form class="cform" id="comment-form">' +
+              '<div class="avatar">' + esc(initials((state.profile && state.profile.display_name) || 'K')) + '</div>' +
+              '<input name="body" maxlength="600" placeholder="Tulis komentar yang baik…" autocomplete="off" />' +
+            '</form>' +
+            '<div id="comment-list">' +
+              (comments.length ? comments.map(commentHTML).join('')
+                               : '<p style="color:var(--muted);font-size:13px">Jadilah yang pertama berkomentar.</p>') +
+            '</div>' +
+          '</section>' +
+        '</div>' +
+
+        '<aside>' +
+          '<p class="side-title" style="margin-top:6px">Berikutnya</p>' +
+          (related.length ? related.map(miniHTML).join('')
+                          : '<p style="color:var(--muted);font-size:13px">Belum ada video lain.</p>') +
+        '</aside>' +
+      '</div>';
+
+    mountSimPlayer($('#sim-player'), v.duration_seconds);
+
+    $('#like-btn').addEventListener('click', function () { toggleLike(v); });
+
+    $('#share-btn').addEventListener('click', async function () {
+      var url = location.href;
+      try {
+        if (navigator.share) { await navigator.share({ title: v.title, url: url }); return; }
+        await navigator.clipboard.writeText(url);
+        toast('Tautan video disalin.');
+      } catch (err) {
+        toast('Salin manual: ' + url);
+      }
+    });
+
+    $('#comment-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      addComment(v, e.currentTarget);
+    });
+  }
+
+  function commentHTML(c) {
+    var prof = c.profiles || {};
+    var name = prof.display_name || 'Penonton';
+    return '<div class="comment">' +
+      '<div class="avatar">' + esc(initials(name)) + '</div>' +
+      '<div>' +
+        '<p class="c-head"><strong>' + esc(name) + '</strong><span>' + esc(timeAgo(c.created_at)) + '</span></p>' +
+        '<p class="c-body">' + esc(c.body) + '</p>' +
+      '</div>' +
+    '</div>';
+  }
+
+  async function toggleLike(v) {
+    if (!state.user) return requireAuth();
+    var liked = state.myLikes.has(v.id);
+    var btn = $('#like-btn');
+    var countEl = $('#like-count');
+    var before = Number(v.like_count) || 0;
+
+    if (liked) {
+      state.myLikes.delete(v.id);
+      v.like_count = Math.max(0, before - 1);
+    } else {
+      state.myLikes.add(v.id);
+      v.like_count = before + 1;
+    }
+    if (btn) {
+      btn.classList.toggle('on', !liked);
+      btn.firstChild.nodeValue = liked ? '🤍 ' : '❤️ ';
+    }
+    if (countEl) countEl.textContent = fmtNum(v.like_count);
+
+    var res;
+    if (liked) {
+      res = await sb.from('likes').delete().eq('video_id', v.id).eq('user_id', state.user.id);
+    } else {
+      res = await sb.from('likes').insert({ video_id: v.id, user_id: state.user.id });
+    }
+
+    if (res.error && res.error.code !== '23505') {
+      if (liked) { state.myLikes.add(v.id); v.like_count = before; }
+      else { state.myLikes.delete(v.id); v.like_count = before; }
+      if (btn) {
+        btn.classList.toggle('on', liked);
+        btn.firstChild.nodeValue = liked ? '❤️ ' : '🤍 ';
+      }
+      if (countEl) countEl.textContent = fmtNum(v.like_count);
+      toast('Gagal memperbarui suka: ' + res.error.message, 'error');
+    }
+  }
+
+  async function addComment(v, form) {
+    if (!state.user) return requireAuth();
+    var input = form.querySelector('[name="body"]');
+    var body = String(input.value || '').trim();
+    if (body.length < 1) return;
+    if (body.length > 600) { toast('Komentar terlalu panjang.', 'error'); return; }
+
+    input.disabled = true;
+    var res = await sb.from('comments')
+      .insert({ video_id: v.id, user_id: state.user.id, body: body })
+      .select('id,body,created_at,user_id,profiles(display_name)')
+      .maybeSingle();
+    input.disabled = false;
+
+    if (res.error) { toast('Gagal mengirim komentar: ' + res.error.message, 'error'); return; }
+
+    input.value = '';
+    var list = $('#comment-list');
+    var empty = list.querySelector('p');
+    if (empty) empty.remove();
+
+    var payload = res.data || {
+      id: 'sementara', body: body, created_at: new Date().toISOString(),
+      user_id: state.user.id,
+      profiles: { display_name: (state.profile && state.profile.display_name) || 'Kamu' }
+    };
+    list.insertAdjacentHTML('afterbegin', commentHTML(payload));
+
+    var countEl = $('#c-count');
+    if (countEl) {
+      var n = (parseInt(countEl.textContent.replace(/\D/g, ''), 10) || 0) + 1;
+      countEl.textContent = fmtNum(n) + ' komentar';
+    }
+    toast('Komentar terkirim.');
+  }
+
+  /* ==========================================================
+     UNGGAH
+     ========================================================== */
+  function buildUploadCategories() {
+    var sel = $('#upload-category');
+    if (!sel) return;
+    sel.innerHTML = CATEGORIES.filter(function (c) { return c !== 'Semua'; })
+      .map(function (c) { return '<option value="' + esc(c) + '">' + esc(c) + '</option>'; })
+      .join('');
+  }
+
+  function openUpload() {
+    if (!state.user) return requireAuth();
+    setMsg('#upload-msg', '');
+    $('#upload-modal').hidden = false;
+    setTimeout(function () { $('#upload-form [name="title"]').focus(); }, 60);
+  }
+
+  async function submitUpload(e) {
+    e.preventDefault();
+    var form = e.currentTarget;
+    var title = String(form.title.value || '').trim();
+    var dur = parseDur(form.dur.value);
+    var desc = String(form.desc.value || '').trim();
+    var emoji = String(form.emoji.value || '🎬').trim().slice(0, 4) || '🎬';
+    var url = String(form.url.value || '').trim();
+    var category = form.category.value || 'Lainnya';
+
+    if (title.length < 3) return setMsg('#upload-msg', 'Judul minimal 3 karakter.', 'err');
+    if (dur === null) return setMsg('#upload-msg', 'Format durasi harus mm:ss atau hh:mm:ss.', 'err');
+    if (url && !/^https?:\/\//i.test(url)) return setMsg('#upload-msg', 'Tautan harus diawali http:// atau https://', 'err');
+
+    var btn = $('#upload-submit');
+    btn.disabled = true;
+    setMsg('#upload-msg', 'Menerbitkan…');
+
+    try {
+      await ensureProfile(state.user);
+      var payload = {
+        owner_id: state.user.id,
+        title: title,
+        description: desc,
+        channel_name: (state.profile && state.profile.display_name) || 'Kreator Seduh-Tube',
+        category: category,
+        thumbnail_emoji: emoji,
+        gradient: Math.floor(Math.random() * GRADS.length),
+        duration_seconds: dur,
+        video_url: url
+      };
+
+      var res = await sb.from('videos').insert(payload).select('id').maybeSingle();
+      if (res.error) throw res.error;
+
+      form.reset();
+      $('#upload-modal').hidden = true;
+      toast('Video berhasil diterbitkan.');
+      location.hash = res.data ? '#/watch/' + res.data.id : '#/';
+    } catch (err) {
+      setMsg('#upload-msg', humanError(err), 'err');
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  /* ==========================================================
+     SIDEBAR & EVENT GLOBAL
+     ========================================================== */
+  function closeSidebar() {
+    var sbEl = $('#sidebar'), bd = $('#backdrop');
+    if (sbEl) sbEl.classList.remove('open');
+    if (bd) bd.classList.remove('show');
+  }
+
+  function wireEvents() {
+    $('#menu-btn').addEventListener('click', function () {
+      $('#sidebar').classList.toggle('open');
+      $('#backdrop').classList.toggle('show');
+    });
+    $('#backdrop').addEventListener('click', closeSidebar);
+
+    $('#search-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      performSearch($('#search-input').value);
+    });
+
+    $('#search-input').addEventListener('input', debounce(function (e) {
+      var val = e.target.value.trim();
+      if (val.length >= 2) performSearch(val);
+      else if (val.length === 0 && state.route.name === 'search') location.hash = '#/';
+    }, 420));
+
+    $('#upload-btn').addEventListener('click', openUpload);
+
+    $('#auth-form').addEventListener('submit', submitAuth);
+    $('#upload-form').addEventListener('submit', submitUpload);
+
+    $$('.tab').forEach(function (t) {
+      t.addEventListener('click', function () { setAuthMode(t.dataset.tab); });
+    });
+
+    document.addEventListener('click', function (e) {
+      var closer = e.target.closest('[data-close]');
+      if (closer) {
+        var modal = closer.closest('.modal');
+        if (modal) modal.hidden = true;
+        return;
+      }
+      var menu = $('#user-menu');
+      if (menu && !menu.hidden && !e.target.closest('.topbar-right')) menu.hidden = true;
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        $$('.modal').forEach(function (m) { m.hidden = true; });
+        var menu = $('#user-menu');
+        if (menu) menu.hidden = true;
+        closeSidebar();
+      }
+    });
+
+    window.addEventListener('hashchange', route);
+  }
+
+  /* ==========================================================
+     MULAI
+     ========================================================== */
+  function fatalConfig() {
+    $('#main').innerHTML =
+      '<div class="fatal">' +
+        '<h2>Konfigurasi belum lengkap</h2>' +
+        '<p>Buka berkas <code>index.html</code>, lalu isi bagian <code>window.SEDUH_CONFIG</code> ' +
+        'dengan kredensial proyek Supabase milikmu.</p>' +
+        '<p>Nilai yang dibutuhkan ada di dashboard Supabase pada <em>Project Settings → API</em>:</p>' +
+        '<ul>' +
+          '<li><code>SUPABASE_URL</code> — alamat proyek, misalnya <code>https://abcdefgh.supabase.co</code></li>' +
+          '<li><code>SUPABASE_ANON_KEY</code> — kunci <em>anon public</em></li>' +
+        '</ul>' +
+        '<p>Setelah terisi, muat ulang halaman ini.</p>' +
+      '</div>';
+  }
+
+  async function boot() {
+    buildCategoryNav();
+    buildUploadCategories();
+    wireEvents();
+    renderAuthArea();
+
+    if (!configReady || !sb) { fatalConfig(); return; }
+
+    try {
+      await loadSession();
+      await route();
+    } catch (err) {
+      $('#main').innerHTML = boxHTML('Aplikasi gagal dijalankan', humanError(err));
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();
 </script>
 </body>
 </html>
