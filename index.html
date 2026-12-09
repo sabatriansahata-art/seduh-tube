@@ -141,6 +141,7 @@ img{max-width:100%}
   position:relative;aspect-ratio:16/9;border-radius:var(--r);overflow:hidden;
   display:grid;place-items:center;transition:border-radius .25s ease,transform .25s ease;
 }
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
 .card:hover .thumb{border-radius:6px;transform:translateY(-2px)}
 .thumb-emoji{font-size:50px;filter:drop-shadow(0 8px 22px rgba(0,0,0,.45))}
 .badge{
@@ -247,6 +248,7 @@ img{max-width:100%}
   position:relative;width:150px;flex:0 0 auto;aspect-ratio:16/9;border-radius:8px;
   display:grid;place-items:center;font-size:24px;overflow:hidden;
 }
+.mini-thumb img{width:100%;height:100%;object-fit:cover;display:block}
 .mini-info{min-width:0}
 .mini-info h4{
   margin:0 0 4px;font-size:12.8px;font-weight:600;line-height:1.35;
@@ -330,7 +332,7 @@ img{max-width:100%}
   </div>
 
   <form class="search" id="search-form" role="search">
-    <input id="search-input" type="search" placeholder="Cari video, channel, atau kategori" autocomplete="off" aria-label="Cari di Seduh-Tube" />
+    <input id="search-input" type="search" placeholder="Cari lagu, video, atau unggahan komunitas" autocomplete="off" aria-label="Cari di Seduh-Tube" />
     <button class="search-btn" type="submit" aria-label="Cari">🔍</button>
   </form>
 
@@ -349,7 +351,7 @@ img{max-width:100%}
     <div id="cat-nav"></div>
     <div class="side-sep"></div>
     <p class="side-note">
-      Seduh-Tube — ruang berbagi tontonan bertema kopi, kode, dan keseharian.<br><br>
+      Seduh-Tube — ruang tontonan, musik, dan unggahan komunitas.<br><br>
       Akun, unggahan, suka, dan komentar tersimpan aman di Supabase.
     </p>
   </aside>
@@ -391,7 +393,7 @@ img{max-width:100%}
   <div class="modal-card">
     <button class="modal-x" data-close aria-label="Tutup">✕</button>
     <h2>Unggah video</h2>
-    <p class="modal-sub">Isi detailnya. Tautan video bersifat opsional — kosongkan bila hanya ingin menampilkan pratinjau.</p>
+    <p class="modal-sub">Isi detailnya. Masukkan tautan YouTube atau .mp4 agar bisa diputar langsung dengan suara.</p>
     <form id="upload-form">
       <label class="field">Judul video
         <input name="title" required minlength="3" maxlength="120" placeholder="Menyeduh V60 untuk pemula" />
@@ -426,7 +428,8 @@ img{max-width:100%}
 <script>
 window.SEDUH_CONFIG = {
   SUPABASE_URL: "https://zzhytqefacltpbuxojvm.supabase.co",
-  SUPABASE_ANON_KEY: "sb_publishable_gLnAQdfSi1Fx9p97EW_UHQ_FSoyy2L4"
+  SUPABASE_ANON_KEY: "sb_publishable_gLnAQdfSi1Fx9p97EW_UHQ_FSoyy2L4",
+  YOUTUBE_API_KEY: ""
 };
 </script>
 
@@ -471,6 +474,7 @@ window.SEDUH_CONFIG = {
   function fmtViews(n) { return fmtNum(n) + ' tayangan'; }
 
   function fmtDur(sec) {
+    if (sec === null || sec === undefined || sec === '') return 'YouTube';
     var s = Math.max(0, Math.round(Number(sec) || 0));
     var h = Math.floor(s / 3600);
     var m = Math.floor((s % 3600) / 60);
@@ -494,6 +498,7 @@ window.SEDUH_CONFIG = {
   }
 
   function timeAgo(iso) {
+    if (!iso) return 'YouTube';
     var t = new Date(iso).getTime();
     if (!isFinite(t)) return '';
     var s = Math.floor((Date.now() - t) / 1000);
@@ -530,6 +535,8 @@ window.SEDUH_CONFIG = {
     CFG.SUPABASE_ANON_KEY.length > 40 &&
     CFG.SUPABASE_URL.indexOf('PROYEKMU') === -1;
 
+  var ytKeyReady = Boolean(CFG.YOUTUBE_API_KEY && String(CFG.YOUTUBE_API_KEY).trim().length > 15);
+
   var sb = null;
   if (configReady && window.supabase && window.supabase.createClient) {
     sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY, {
@@ -544,7 +551,8 @@ window.SEDUH_CONFIG = {
     viewed: new Set(),
     route: { name: 'home' },
     authMode: 'in',
-    watch: null
+    watch: null,
+    externalItems: {}
   };
 
   var toastTimer;
@@ -582,9 +590,19 @@ window.SEDUH_CONFIG = {
   }
 
   function cardHTML(v) {
-    return '<a class="card" href="#/watch/' + esc(v.id) + '">' +
+    var isExternal = Boolean(v._isExternal);
+    var href = isExternal ? '#/yt/' + encodeURIComponent(v.yt_id) : '#/watch/' + esc(v.id);
+    var thumbInner = v.thumbnail_url
+      ? '<img src="' + esc(v.thumbnail_url) + '" alt="' + esc(v.title) + '" loading="lazy" />'
+      : '<span class="thumb-emoji">' + esc(v.thumbnail_emoji || '🎬') + '</span>';
+
+    var statsLine = isExternal
+      ? esc(v.category || 'YouTube') + (v.published_at ? ' · ' + esc(timeAgo(v.published_at)) : '')
+      : fmtViews(v.view_count) + ' · ' + esc(timeAgo(v.published_at));
+
+    return '<a class="card" href="' + href + '">' +
       '<div class="thumb" style="background:' + grad(v) + '">' +
-        '<span class="thumb-emoji">' + esc(v.thumbnail_emoji || '🎬') + '</span>' +
+        thumbInner +
         '<span class="badge">' + fmtDur(v.duration_seconds) + '</span>' +
       '</div>' +
       '<div class="meta">' +
@@ -592,19 +610,25 @@ window.SEDUH_CONFIG = {
         '<div class="info">' +
           '<p class="v-title">' + esc(v.title) + '</p>' +
           '<p class="v-chan">' + esc(v.channel_name) + '</p>' +
-          '<p class="v-stats">' + fmtViews(v.view_count) + ' · ' + esc(timeAgo(v.published_at)) + '</p>' +
+          '<p class="v-stats">' + statsLine + '</p>' +
         '</div>' +
       '</div>' +
     '</a>';
   }
 
   function miniHTML(v) {
-    return '<a class="mini" href="#/watch/' + esc(v.id) + '">' +
-      '<div class="mini-thumb" style="background:' + grad(v) + '">' + esc(v.thumbnail_emoji || '🎬') + '</div>' +
+    var isExternal = Boolean(v._isExternal);
+    var href = isExternal ? '#/yt/' + encodeURIComponent(v.yt_id) : '#/watch/' + esc(v.id);
+    var thumbInner = v.thumbnail_url
+      ? '<img src="' + esc(v.thumbnail_url) + '" alt="' + esc(v.title) + '" loading="lazy" />'
+      : esc(v.thumbnail_emoji || '🎬');
+
+    return '<a class="mini" href="' + href + '">' +
+      '<div class="mini-thumb" style="background:' + grad(v) + '">' + thumbInner + '</div>' +
       '<div class="mini-info">' +
         '<h4>' + esc(v.title) + '</h4>' +
         '<p>' + esc(v.channel_name) + '</p>' +
-        '<p>' + fmtViews(v.view_count) + ' · ' + esc(timeAgo(v.published_at)) + '</p>' +
+        '<p>' + (isExternal ? 'YouTube' : fmtViews(v.view_count) + ' · ' + esc(timeAgo(v.published_at))) + '</p>' +
       '</div>' +
     '</a>';
   }
@@ -809,6 +833,7 @@ window.SEDUH_CONFIG = {
     var raw = location.hash.replace(/^#\/?/, '');
     var parts = raw.split('/').filter(function (x) { return x !== ''; });
     if (parts[0] === 'watch' && parts[1]) return { name: 'watch', id: decodeURIComponent(parts[1]) };
+    if (parts[0] === 'yt' && parts[1]) return { name: 'yt', ytId: decodeURIComponent(parts[1]) };
     if (parts[0] === 'populer') return { name: 'populer' };
     if (parts[0] === 'kategori' && parts[1]) return { name: 'home', category: decodeURIComponent(parts.slice(1).join('/')) };
     if (parts[0] === 'cari') return { name: 'search', q: decodeURIComponent(parts.slice(1).join('/')) };
@@ -822,6 +847,7 @@ window.SEDUH_CONFIG = {
     paintSidebar(r);
 
     if (r.name === 'watch') { await renderWatch(r.id); return; }
+    if (r.name === 'yt') { await renderYouTubeWatch(r.ytId); return; }
     if (r.name === 'search') { await renderSearch(r.q); return; }
     if (r.name === 'populer') { await renderHome('Semua', true); return; }
     await renderHome(r.category || 'Semua', false);
@@ -871,7 +897,7 @@ window.SEDUH_CONFIG = {
     var videos = res.data || [];
     var body = videos.length
       ? '<div class="grid">' + videos.map(cardHTML).join('') + '</div>'
-      : boxHTML('Belum ada video di sini', 'Tekan tombol + di kanan atas untuk mengunggah video pertama.');
+      : boxHTML('Belum ada video di sini', 'Gunakan kotak pencarian untuk mencari lagu/video populer atau tekan + untuk mengunggah.');
 
     main.innerHTML = heading + body;
   }
@@ -882,6 +908,56 @@ window.SEDUH_CONFIG = {
     location.hash = '#/cari/' + encodeURIComponent(q);
   }
 
+  async function searchYouTube(queryText) {
+    if (!ytKeyReady) return { items: [], reason: 'no_key' };
+    var endpoint = 'https://www.googleapis.com/youtube/v3/search' +
+      '?part=snippet' +
+      '&type=video' +
+      '&maxResults=16' +
+      '&regionCode=ID' +
+      '&q=' + encodeURIComponent(queryText) +
+      '&key=' + encodeURIComponent(CFG.YOUTUBE_API_KEY);
+
+    var resp = await fetch(endpoint);
+    var data = await resp.json();
+    if (!resp.ok || data.error) {
+      var msg = (data && data.error && data.error.message) ? data.error.message : 'Gagal mengambil data YouTube.';
+      return { items: [], reason: 'api_error', errorMessage: msg };
+    }
+
+    var mapped = (data.items || [])
+      .filter(function (it) { return it && it.id && it.id.videoId && it.snippet; })
+      .map(function (it, idx) {
+        var sn = it.snippet;
+        var ytId = it.id.videoId;
+        var thumb = (sn.thumbnails && (sn.thumbnails.high || sn.thumbnails.medium || sn.thumbnails.default))
+          ? (sn.thumbnails.high || sn.thumbnails.medium || sn.thumbnails.default).url
+          : '';
+        var itemObj = {
+          id: 'yt_' + ytId,
+          yt_id: ytId,
+          _isExternal: true,
+          title: sn.title || 'Video YouTube',
+          description: sn.description || '',
+          channel_name: sn.channelTitle || 'Channel YouTube',
+          category: 'YouTube',
+          thumbnail_url: thumb,
+          thumbnail_emoji: '🎵',
+          gradient: idx % GRADS.length,
+          duration_seconds: '',
+          view_count: 0,
+          like_count: 0,
+          comment_count: 0,
+          published_at: sn.publishedAt || '',
+          video_url: 'https://www.youtube.com/watch?v=' + ytId
+        };
+        state.externalItems[ytId] = itemObj;
+        return itemObj;
+      });
+
+    return { items: mapped, reason: 'ok' };
+  }
+
   async function renderSearch(term) {
     var main = $('#main');
     var q = String(term || '').trim();
@@ -889,22 +965,98 @@ window.SEDUH_CONFIG = {
 
     main.innerHTML = skeletonGrid(6);
 
-    var res = await sb.rpc('search_videos', { p_q: q, p_lim: 60 });
-    if (res.error) {
-      main.innerHTML = '<h1 class="page-title">Pencarian</h1>' +
-        boxHTML('Pencarian gagal dijalankan', res.error.message);
-      return;
+    var dbRes = await sb.rpc('search_videos', { p_q: q, p_lim: 24 });
+    var localVideos = (dbRes && !dbRes.error && Array.isArray(dbRes.data)) ? dbRes.data : [];
+
+    var ytRes = await searchYouTube(q);
+    var ytVideos = ytRes.items || [];
+
+    var combined = ytVideos.concat(localVideos);
+    var note = '';
+    if (ytRes.reason === 'no_key') {
+      note = ' (YOUTUBE_API_KEY belum diisi di window.SEDUH_CONFIG — menampilkan hasil unggahan/database Seduh-Tube)';
+    } else if (ytRes.reason === 'api_error') {
+      note = ' (YouTube API: ' + ytRes.errorMessage + ')';
     }
 
-    var videos = res.data || [];
-    var body = videos.length
-      ? '<div class="grid">' + videos.map(cardHTML).join('') + '</div>'
-      : boxHTML('Tidak ada hasil untuk “' + q + '”', 'Coba kata lain yang lebih umum, misalnya "kopi", "koding", atau "vlog".');
+    var body = combined.length
+      ? '<div class="grid">' + combined.map(cardHTML).join('') + '</div>'
+      : boxHTML('Tidak ada hasil untuk “' + q + '”', 'Coba kata kunci lain atau lengkapi YOUTUBE_API_KEY untuk mencari jutaan lagu dan video populer.');
 
     main.innerHTML =
       '<h1 class="page-title">Hasil pencarian “' + esc(q) + '”</h1>' +
-      '<p class="page-sub">' + videos.length + ' video ditemukan, diurutkan dari yang paling relevan.</p>' +
+      '<p class="page-sub">' + combined.length + ' video ditemukan' + esc(note) + '.</p>' +
       body;
+  }
+
+  async function renderYouTubeWatch(ytId) {
+    var main = $('#main');
+    var v = state.externalItems[ytId] || {
+      id: 'yt_' + ytId,
+      yt_id: ytId,
+      _isExternal: true,
+      title: 'Putar Video YouTube',
+      description: 'Diputar langsung melalui embed YouTube dengan suara.',
+      channel_name: 'YouTube',
+      category: 'YouTube',
+      thumbnail_emoji: '🎵',
+      gradient: 0,
+      duration_seconds: '',
+      view_count: 0,
+      like_count: 0,
+      comment_count: 0,
+      published_at: '',
+      video_url: 'https://www.youtube.com/watch?v=' + ytId
+    };
+
+    var relRes = await sb.from('video_feed').select('*')
+      .order('view_count', { ascending: false }).limit(8);
+    var related = relRes.data || [];
+
+    main.innerHTML =
+      '<div class="watch">' +
+        '<div>' +
+          '<div class="player">' +
+            '<iframe src="https://www.youtube.com/embed/' + esc(ytId) + '?autoplay=1" ' +
+              'title="' + esc(v.title) + '" allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture" allowfullscreen></iframe>' +
+          '</div>' +
+          '<h1 class="w-title">' + esc(v.title) + '</h1>' +
+          '<div class="w-meta">' +
+            '<div class="chan">' +
+              '<div class="avatar lg">' + esc(initials(v.channel_name)) + '</div>' +
+              '<div>' +
+                '<p class="chan-name">' + esc(v.channel_name) + '</p>' +
+                '<p class="chan-sub">YouTube · ' + esc(timeAgo(v.published_at)) + '</p>' +
+              '</div>' +
+            '</div>' +
+            '<div class="actions">' +
+              '<button class="pill" id="share-btn">🔗 Bagikan</button>' +
+              '<a class="pill" href="https://www.youtube.com/watch?v=' + encodeURIComponent(ytId) + '" target="_blank" rel="noopener noreferrer">↗ Buka di YouTube</a>' +
+            '</div>' +
+          '</div>' +
+          '<div class="desc">' +
+            '<p class="desc-stats">Sumber pemutaran: YouTube Embed (suara aktif)</p>' +
+            '<p>' + (v.description ? esc(v.description) : 'Video diputar langsung dari YouTube melalui Seduh-Tube.') + '</p>' +
+          '</div>' +
+        '</div>' +
+
+        '<aside>' +
+          '<p class="side-title" style="margin-top:6px">Berikutnya dari Seduh-Tube</p>' +
+          (related.length ? related.map(miniHTML).join('')
+                          : '<p style="color:var(--muted);font-size:13px">Belum ada video lain.</p>') +
+        '</aside>' +
+      '</div>';
+
+    $('#share-btn').addEventListener('click', async function () {
+      var url = location.href;
+      try {
+        if (navigator.share) { await navigator.share({ title: v.title, url: url }); return; }
+        await navigator.clipboard.writeText(url);
+        toast('Tautan video disalin.');
+      } catch (err) {
+        toast('Salin manual: ' + url);
+      }
+    });
   }
 
   function playerHTML(v) {
