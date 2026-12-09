@@ -360,7 +360,7 @@ img{max-width:100%}
     <div class="side-sep"></div>
     <p class="side-note">
       Seduh-Tube — cari video &amp; lagu populer serta unggahan komunitas.<br><br>
-      Akun, unggahan, suka, dan komentar tersimpan di Supabase; riwayat tersimpan di browser.
+      Akun, unggahan, suka, komentar, dan riwayat akun tersimpan di Supabase.
     </p>
   </aside>
   <div class="backdrop" id="backdrop"></div>
@@ -537,7 +537,14 @@ window.SEDUH_CONFIG = {
     };
   }
 
-  function loadHistory() {
+  function videoKeyOf(item) {
+    if (!item) return '';
+    if (item.video_key) return item.video_key;
+    if (item._isExternal && item.yt_id) return 'yt_' + item.yt_id;
+    return 'db_' + item.id;
+  }
+
+  function loadLocalHistory() {
     try {
       var raw = localStorage.getItem(HISTORY_KEY);
       var parsed = raw ? JSON.parse(raw) : [];
@@ -547,15 +554,15 @@ window.SEDUH_CONFIG = {
     }
   }
 
-  function saveHistoryItem(item) {
+  function saveLocalHistoryItem(item) {
     if (!item) return;
-    var list = loadHistory();
-    var key = item._isExternal ? ('yt_' + item.yt_id) : ('db_' + item.id);
-    list = list.filter(function (x) {
-      var xKey = x._isExternal ? ('yt_' + x.yt_id) : ('db_' + x.id);
-      return xKey !== key;
+    var list = loadLocalHistory();
+    var key = videoKeyOf(item);
+    list = list.filter(function (x) { return videoKeyOf(x) !== key; });
+    var entry = Object.assign({}, item, {
+      video_key: key,
+      watched_at: new Date().toISOString()
     });
-    var entry = Object.assign({}, item, { watched_at: new Date().toISOString() });
     if (entry._isExternal && entry.yt_id) {
       state.externalItems[entry.yt_id] = entry;
     }
@@ -566,10 +573,149 @@ window.SEDUH_CONFIG = {
     } catch (_err) {}
   }
 
-  function clearHistoryStorage() {
+  function clearLocalHistory() {
     try {
       localStorage.removeItem(HISTORY_KEY);
     } catch (_err) {}
+  }
+
+  function mapHistoryRowToItem(row) {
+    var isExt = Boolean(row.is_external);
+    var ytId = row.yt_id || (isExt && String(row.video_key || '').replace(/^yt_/, ''));
+    return {
+      id: isExt ? ('yt_' + ytId) : (row.local_video_id || String(row.video_key || '').replace(/^db_/, '')),
+      yt_id: ytId || '',
+      _isExternal: isExt,
+      video_key: row.video_key,
+      title: row.title || 'Video',
+      description: row.description || '',
+      channel_name: row.channel_name || 'Seduh-Tube',
+      category: row.category || 'Umum',
+      thumbnail_url: row.thumbnail_url || '',
+      thumbnail_emoji: row.thumbnail_emoji || '🎬',
+      gradient: Number(row.gradient) || 0,
+      duration_seconds: row.duration_seconds === null || row.duration_seconds === undefined ? '' : row.duration_seconds,
+      view_count: Number(row.view_count) || 0,
+      like_count: Number(row.like_count) || 0,
+      comment_count: Number(row.comment_count) || 0,
+      published_at: row.published_at || '',
+      watched_at: row.watched_at || ''
+    };
+  }
+
+  async function recordWatchHistory(item) {
+    if (!item) return;
+    saveLocalHistoryItem(item);
+
+    if (!sb || !state.user) return;
+    var key = videoKeyOf(item);
+    var isExt = Boolean(item._isExternal);
+    var ytId = isExt ? (item.yt_id || key.replace(/^yt_/, '')) : null;
+    var localUuid = (!isExt && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(item.id || '')))
+      ? String(item.id)
+      : null;
+
+    var payload = {
+      user_id: state.user.id,
+      video_key: key,
+      is_external: isExt,
+      yt_id: ytId,
+      local_video_id: localUuid,
+      title: String(item.title || 'Video').slice(0, 200),
+      description: String(item.description || '').slice(0, 2000),
+      channel_name: String(item.channel_name || 'Seduh-Tube').slice(0, 120),
+      category: String(item.category || 'Umum').slice(0, 60),
+      thumbnail_url: String(item.thumbnail_url || '').slice(0, 500),
+      thumbnail_emoji: String(item.thumbnail_emoji || '🎬').slice(0, 8),
+      gradient: Number(item.gradient) || 0,
+      duration_seconds: (item.duration_seconds === '' || item.duration_seconds === null || item.duration_seconds === undefined)
+        ? null
+        : Math.max(0, Math.round(Number(item.duration_seconds) || 0)),
+      view_count: Number(item.view_count) || 0,
+      like_count: Number(item.like_count) || 0,
+      comment_count: Number(item.comment_count) || 0,
+      published_at: item.published_at || null,
+      watched_at: new Date().toISOString()
+    };
+
+    try {
+      await sb.from('watch_history').upsert(payload, { onConflict: 'user_id,video_key' });
+    } catch (_err) {}
+  }
+
+  async function syncLocalHistoryToCloud() {
+    if (!sb || !state.user) return;
+    var localList = loadLocalHistory();
+    if (!localList.length) return;
+    for (var i = 0; i < Math.min(localList.length, 25); i++) {
+      var it = localList[i];
+      var key = videoKeyOf(it);
+      var isExt = Boolean(it._isExternal);
+      var ytId = isExt ? (it.yt_id || key.replace(/^yt_/, '')) : null;
+      var localUuid = (!isExt && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(it.id || '')))
+        ? String(it.id)
+        : null;
+      try {
+        await sb.from('watch_history').upsert({
+          user_id: state.user.id,
+          video_key: key,
+          is_external: isExt,
+          yt_id: ytId,
+          local_video_id: localUuid,
+          title: String(it.title || 'Video').slice(0, 200),
+          description: String(it.description || '').slice(0, 2000),
+          channel_name: String(it.channel_name || 'Seduh-Tube').slice(0, 120),
+          category: String(it.category || 'Umum').slice(0, 60),
+          thumbnail_url: String(it.thumbnail_url || '').slice(0, 500),
+          thumbnail_emoji: String(it.thumbnail_emoji || '🎬').slice(0, 8),
+          gradient: Number(it.gradient) || 0,
+          duration_seconds: (it.duration_seconds === '' || it.duration_seconds === null || it.duration_seconds === undefined)
+            ? null
+            : Math.max(0, Math.round(Number(it.duration_seconds) || 0)),
+          view_count: Number(it.view_count) || 0,
+          like_count: Number(it.like_count) || 0,
+          comment_count: Number(it.comment_count) || 0,
+          published_at: it.published_at || null,
+          watched_at: it.watched_at || new Date().toISOString()
+        }, { onConflict: 'user_id,video_key' });
+      } catch (_err) {}
+    }
+  }
+
+  async function fetchHistoryItems() {
+    var localList = loadLocalHistory();
+    if (!sb || !state.user) {
+      return { items: localList, synced: false };
+    }
+
+    var res = await sb.from('watch_history')
+      .select('*')
+      .eq('user_id', state.user.id)
+      .order('watched_at', { ascending: false })
+      .limit(60);
+
+    if (res.error) {
+      return { items: localList, synced: false };
+    }
+
+    var cloudItems = (res.data || []).map(mapHistoryRowToItem);
+    cloudItems.forEach(function (it) {
+      if (it._isExternal && it.yt_id) state.externalItems[it.yt_id] = it;
+    });
+
+    if (cloudItems.length) {
+      return { items: cloudItems, synced: true };
+    }
+    return { items: localList, synced: true };
+  }
+
+  async function clearAllHistory() {
+    clearLocalHistory();
+    if (sb && state.user) {
+      try {
+        await sb.from('watch_history').delete().eq('user_id', state.user.id);
+      } catch (_err) {}
+    }
   }
 
   var CFG = window.SEDUH_CONFIG || {};
@@ -599,7 +745,7 @@ window.SEDUH_CONFIG = {
     externalItems: {}
   };
 
-  loadHistory().forEach(function (it) {
+  loadLocalHistory().forEach(function (it) {
     if (it && it._isExternal && it.yt_id) {
       state.externalItems[it.yt_id] = it;
     }
@@ -737,6 +883,7 @@ window.SEDUH_CONFIG = {
 
     if (user) {
       await ensureProfile(user);
+      await syncLocalHistoryToCloud();
       var likes = await sb.from('likes').select('video_id').eq('user_id', user.id);
       (likes.data || []).forEach(function (row) { state.myLikes.add(row.video_id); });
     }
@@ -915,7 +1062,7 @@ window.SEDUH_CONFIG = {
     if (r.name === 'yt') { await renderYouTubeWatch(r.ytId); return; }
     if (r.name === 'search') { await renderSearch(r.q); return; }
     if (r.name === 'populer') { await renderHome('Semua', true); return; }
-    if (r.name === 'history') { renderHistory(); return; }
+    if (r.name === 'history') { await renderHistory(); return; }
     await renderHome(r.category || 'Semua', false);
   }
 
@@ -1028,30 +1175,45 @@ window.SEDUH_CONFIG = {
     main.innerHTML = heading + body;
   }
 
-  function renderHistory() {
+  async function renderHistory() {
     var main = $('#main');
-    var list = loadHistory();
+    main.innerHTML =
+      '<div class="page-head-row">' +
+        '<div>' +
+          '<h1 class="page-title">🕒 Riwayat tontonan</h1>' +
+          '<p class="page-sub">Memuat riwayat tontonan…</p>' +
+        '</div>' +
+      '</div>' +
+      skeletonGrid(4);
+
+    var result = await fetchHistoryItems();
+    var list = result.items || [];
+    var statusNote = result.synced
+      ? 'Tersimpan di akun Supabase & perangkat ini.'
+      : 'Tersimpan di perangkat ini (masuk akun untuk sinkronisasi ke Supabase).';
+
     var head =
       '<div class="page-head-row">' +
         '<div>' +
           '<h1 class="page-title">🕒 Riwayat tontonan</h1>' +
-          '<p class="page-sub">' + list.length + ' video tersimpan di riwayat perangkat ini.</p>' +
+          '<p class="page-sub">' + list.length + ' video · ' + esc(statusNote) + '</p>' +
         '</div>' +
         (list.length ? '<button class="btn ghost" id="clear-history-btn" type="button">Hapus riwayat</button>' : '') +
       '</div>';
 
     var body = list.length
       ? '<div class="grid">' + list.map(function (v) { return cardHTML(v, true); }).join('') + '</div>'
-      : boxHTML('Belum ada riwayat tontonan', 'Klik video apa pun di Beranda atau hasil pencarian—riwayat tontonanmu akan otomatis muncul di sini.');
+      : boxHTML('Belum ada riwayat tontonan', 'Klik video apa pun di Beranda atau hasil pencarian—riwayat tontonanmu akan otomatis tersimpan di sini.');
 
     main.innerHTML = head + body;
 
     var clearBtn = $('#clear-history-btn');
     if (clearBtn) {
-      clearBtn.addEventListener('click', function () {
-        clearHistoryStorage();
+      clearBtn.addEventListener('click', async function () {
+        clearBtn.disabled = true;
+        await clearAllHistory();
         toast('Riwayat tontonan dihapus.');
-        renderHistory();
+        await renderHistory();
       });
     }
   }
@@ -1167,7 +1329,7 @@ window.SEDUH_CONFIG = {
       video_url: 'https://www.youtube.com/watch?v=' + ytId
     };
 
-    saveHistoryItem(v);
+    await recordWatchHistory(v);
 
     var relRes = await sb.from('video_feed').select('*')
       .order('view_count', { ascending: false }).limit(8);
@@ -1306,7 +1468,7 @@ window.SEDUH_CONFIG = {
     }
     var v = res.data;
     state.watch = v;
-    saveHistoryItem(v);
+    await recordWatchHistory(v);
 
     if (!state.viewed.has(v.id)) {
       state.viewed.add(v.id);
