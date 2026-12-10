@@ -9,6 +9,8 @@
 
 <!-- Supabase JS (UMD) -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<!-- YouTube IFrame Player API -->
+<script src="https://www.youtube.com/iframe_api"></script>
 
 <style>
 *,*::before,*::after{box-sizing:border-box}
@@ -183,9 +185,9 @@ img{max-width:100%}
 .box p{margin:0;font-size:13px;line-height:1.6}
 .box-actions{margin-top:16px;display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
 
-.watch{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:28px;align-items:start}
+.watch{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:28px;align-items:start}
 .player{position:relative;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#000}
-.player iframe,.player video{width:100%;height:100%;border:0;display:block;object-fit:contain}
+.player iframe,.player video,.player #yt-api-player{width:100%;height:100%;border:0;display:block;object-fit:contain}
 .player-art{
   position:absolute;inset:0;display:grid;place-items:center;font-size:74px;
   filter:drop-shadow(0 12px 30px rgba(0,0,0,.5));
@@ -249,13 +251,42 @@ img{max-width:100%}
 .c-head span{color:var(--muted);font-size:11.5px;margin-left:8px;font-weight:400}
 .c-body{margin:0;font-size:13.5px;color:var(--text-2);white-space:pre-line}
 
-.mini{display:flex;gap:10px;padding:5px;margin-bottom:12px;border-radius:10px}
+/* Panel Video Selanjutnya & Autoplay */
+.upnext-head{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:10px 12px;margin-bottom:12px;border-radius:12px;
+  background:var(--surface);border:1px solid var(--line);
+}
+.upnext-title{margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--text);font-weight:700}
+.autoplay-label{
+  display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--text-2);
+  cursor:pointer;user-select:none;
+}
+.autoplay-label input{accent-color:var(--accent);width:15px;height:15px;cursor:pointer}
+.upnext-banner{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:10px 12px;margin-bottom:12px;border-radius:11px;font-size:12.5px;
+  background:var(--accent-soft);border:1px solid rgba(233,160,90,.45);color:#ffdcb7;
+}
+.upnext-banner[hidden]{display:none}
+.upnext-cancel{
+  padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:600;
+  background:var(--surface-2);border:1px solid var(--line-2);color:var(--text);flex-shrink:0;
+}
+.upnext-cancel:hover{background:var(--surface-3)}
+
+.mini{display:flex;gap:10px;padding:6px;margin-bottom:10px;border-radius:10px;transition:background .15s}
 .mini:hover{background:var(--surface)}
+.mini.first-next{background:var(--surface);border:1px solid var(--line)}
 .mini-thumb{
-  position:relative;width:150px;flex:0 0 auto;aspect-ratio:16/9;border-radius:8px;
+  position:relative;width:152px;flex:0 0 auto;aspect-ratio:16/9;border-radius:8px;
   display:grid;place-items:center;font-size:24px;overflow:hidden;
 }
 .mini-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.mini-badge{
+  position:absolute;left:6px;top:6px;padding:2px 6px;border-radius:5px;
+  font-size:10px;font-weight:700;background:var(--accent);color:var(--accent-ink);
+}
 .mini-info{min-width:0}
 .mini-info h4{
   margin:0 0 4px;font-size:12.8px;font-weight:600;line-height:1.35;
@@ -446,6 +477,7 @@ window.SEDUH_CONFIG = {
   'use strict';
 
   var HISTORY_KEY = 'seduh_tube_history_v1';
+  var AUTOPLAY_KEY = 'seduh_tube_autoplay_v1';
   var $  = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
@@ -542,6 +574,26 @@ window.SEDUH_CONFIG = {
     if (item.video_key) return item.video_key;
     if (item._isExternal && item.yt_id) return 'yt_' + item.yt_id;
     return 'db_' + item.id;
+  }
+
+  function hrefOf(item) {
+    if (!item) return '#/';
+    return item._isExternal ? '#/yt/' + encodeURIComponent(item.yt_id) : '#/watch/' + encodeURIComponent(item.id);
+  }
+
+  function isAutoplayEnabled() {
+    try {
+      var v = localStorage.getItem(AUTOPLAY_KEY);
+      return v === null ? true : v === '1';
+    } catch (_err) {
+      return true;
+    }
+  }
+
+  function setAutoplayEnabled(flag) {
+    try {
+      localStorage.setItem(AUTOPLAY_KEY, flag ? '1' : '0');
+    } catch (_err) {}
   }
 
   function loadLocalHistory() {
@@ -742,7 +794,11 @@ window.SEDUH_CONFIG = {
     route: { name: 'home' },
     authMode: 'in',
     watch: null,
-    externalItems: {}
+    externalItems: {},
+    lastFeed: [],
+    upNextQueue: [],
+    countdownTimer: null,
+    ytPlayer: null
   };
 
   loadLocalHistory().forEach(function (it) {
@@ -750,6 +806,193 @@ window.SEDUH_CONFIG = {
       state.externalItems[it.yt_id] = it;
     }
   });
+
+  function clearCountdown() {
+    if (state.countdownTimer) {
+      clearInterval(state.countdownTimer);
+      state.countdownTimer = null;
+    }
+    var banner = $('#upnext-banner');
+    if (banner) banner.hidden = true;
+  }
+
+  function triggerAutoplayCountdown() {
+    if (!isAutoplayEnabled()) return;
+    if (!state.upNextQueue || !state.upNextQueue.length) return;
+
+    var nextVideo = state.upNextQueue[0];
+    var banner = $('#upnext-banner');
+    var textEl = $('#upnext-banner-text');
+    var sec = 3;
+
+    if (banner && textEl) {
+      banner.hidden = false;
+      textEl.textContent = 'Memutar “' + nextVideo.title + '” dalam ' + sec + ' detik…';
+    }
+
+    clearInterval(state.countdownTimer);
+    state.countdownTimer = setInterval(function () {
+      sec -= 1;
+      if (sec <= 0) {
+        clearCountdown();
+        location.hash = hrefOf(nextVideo);
+      } else if (textEl) {
+        textEl.textContent = 'Memutar “' + nextVideo.title + '” dalam ' + sec + ' detik…';
+      }
+    }, 1000);
+  }
+
+  function mountYouTubeApiPlayer(ytId, fallbackTitle) {
+    var wrap = $('#yt-player-wrap');
+    if (!wrap) return;
+
+    if (state.ytPlayer && typeof state.ytPlayer.destroy === 'function') {
+      try { state.ytPlayer.destroy(); } catch (_e) {}
+      state.ytPlayer = null;
+    }
+
+    wrap.innerHTML = '<div id="yt-api-player"></div>';
+
+    function createYt() {
+      if (!window.YT || !window.YT.Player) {
+        wrap.innerHTML =
+          '<iframe src="https://www.youtube.com/embed/' + esc(ytId) + '?autoplay=1" ' +
+          'title="' + esc(fallbackTitle) + '" referrerpolicy="strict-origin-when-cross-origin" ' +
+          'allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture" allowfullscreen></iframe>';
+        return;
+      }
+
+      state.ytPlayer = new window.YT.Player('yt-api-player', {
+        videoId: ytId,
+        playerVars: {
+          autoplay: 1,
+          rel: 0,
+          modestbranding: 1,
+          origin: window.location.origin
+        },
+        events: {
+          onStateChange: function (ev) {
+            if (ev && ev.data === 0) {
+              triggerAutoplayCountdown();
+            }
+          }
+        }
+      });
+    }
+
+    if (window.YT && window.YT.Player) {
+      createYt();
+    } else {
+      var prevReady = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = function () {
+        if (typeof prevReady === 'function') prevReady();
+        createYt();
+      };
+    }
+  }
+
+  async function buildUpNextQueue(currentItem) {
+    var currentKey = videoKeyOf(currentItem);
+    var seen = new Set([currentKey]);
+    var queue = [];
+
+    function pushUnique(list) {
+      (list || []).forEach(function (v) {
+        if (!v) return;
+        var k = videoKeyOf(v);
+        if (!k || seen.has(k)) return;
+        seen.add(k);
+        if (v._isExternal && v.yt_id) state.externalItems[v.yt_id] = v;
+        queue.push(v);
+      });
+    }
+
+    // 1. Ambil dari feed terakhir yang dibuka pengguna
+    pushUnique(state.lastFeed);
+
+    // 2. Ambil video dari database Seduh-Tube
+    if (sb) {
+      try {
+        var relRes = await sb.from('video_feed').select('*')
+          .order('view_count', { ascending: false }).limit(10);
+        if (relRes && relRes.data) pushUnique(relRes.data);
+      } catch (_e) {}
+    }
+
+    // 3. Jika masih kurang dari 10 video, ambil rekomendasi terkait dari YouTube API
+    if (queue.length < 10 && ytKeyReady) {
+      var rawTitle = String(currentItem && currentItem.title || '').replace(/[\[\]\(\)\|]/g, ' ').trim();
+      var searchHint = rawTitle ? rawTitle.split(/\s+/).slice(0, 5).join(' ') : 'lagu populer indonesia';
+      try {
+        var ytRes = await searchYouTube(searchHint);
+        if (ytRes && ytRes.items && ytRes.items.length) {
+          pushUnique(ytRes.items);
+        } else {
+          var popYt = await fetchPopularYouTubeFeed('Semua');
+          pushUnique(popYt);
+        }
+      } catch (_e) {}
+    }
+
+    // 4. Fallback terakhir dari riwayat lokal
+    if (queue.length < 6) {
+      pushUnique(loadLocalHistory());
+    }
+
+    state.upNextQueue = queue.slice(0, 14);
+    return state.upNextQueue;
+  }
+
+  function upNextSidebarHTML(queue) {
+    var checked = isAutoplayEnabled() ? ' checked' : '';
+    var listHTML = queue.length
+      ? queue.map(function (item, idx) { return miniHTML(item, idx === 0); }).join('')
+      : '<p style="color:var(--muted);font-size:13px">Belum ada video berikutnya. Coba cari video di kolom atas.</p>';
+
+    return '<aside>' +
+      '<div class="upnext-head">' +
+        '<p class="upnext-title">Video Selanjutnya</p>' +
+        '<label class="autoplay-label" title="Otomatis putar video berikutnya saat video habis">' +
+          '<input type="checkbox" id="autoplay-toggle"' + checked + ' />' +
+          '<span>Putar otomatis</span>' +
+        '</label>' +
+      '</div>' +
+      '<div class="upnext-banner" id="upnext-banner" hidden>' +
+        '<span id="upnext-banner-text">Memutar berikutnya…</span>' +
+        '<button type="button" class="upnext-cancel" id="upnext-cancel-btn">Batalkan</button>' +
+      '</div>' +
+      '<div id="upnext-list">' + listHTML + '</div>' +
+    '</aside>';
+  }
+
+  function wireUpNextControls() {
+    var toggle = $('#autoplay-toggle');
+    if (toggle) {
+      toggle.addEventListener('change', function () {
+        setAutoplayEnabled(toggle.checked);
+        if (!toggle.checked) clearCountdown();
+        toast(toggle.checked ? 'Putar otomatis aktif.' : 'Putar otomatis dimatikan.');
+      });
+    }
+    var cancelBtn = $('#upnext-cancel-btn');
+    if (cancelBtn) {
+      cancelBtn.addEventListener('click', function () {
+        clearCountdown();
+        toast('Pemutaran otomatis dibatalkan.');
+      });
+    }
+    var nextBtn = $('#next-video-btn');
+    if (nextBtn) {
+      nextBtn.addEventListener('click', function () {
+        if (state.upNextQueue && state.upNextQueue.length) {
+          clearCountdown();
+          location.hash = hrefOf(state.upNextQueue[0]);
+        } else {
+          toast('Belum ada video berikutnya.');
+        }
+      });
+    }
+  }
 
   var toastTimer;
   function toast(message, kind) {
@@ -826,19 +1069,22 @@ window.SEDUH_CONFIG = {
     '</a>';
   }
 
-  function miniHTML(v) {
+  function miniHTML(v, isFirstNext) {
     var isExternal = Boolean(v._isExternal);
     var href = isExternal ? '#/yt/' + encodeURIComponent(v.yt_id) : '#/watch/' + esc(v.id);
     var thumbInner = v.thumbnail_url
       ? '<img src="' + esc(v.thumbnail_url) + '" alt="' + esc(v.title) + '" loading="lazy" />'
       : esc(v.thumbnail_emoji || '🎬');
 
-    return '<a class="mini" href="' + href + '">' +
-      '<div class="mini-thumb" style="background:' + grad(v) + '">' + thumbInner + '</div>' +
+    return '<a class="mini' + (isFirstNext ? ' first-next' : '') + '" href="' + href + '">' +
+      '<div class="mini-thumb" style="background:' + grad(v) + '">' +
+        thumbInner +
+        (isFirstNext ? '<span class="mini-badge">Berikutnya</span>' : '') +
+      '</div>' +
       '<div class="mini-info">' +
         '<h4>' + esc(v.title) + '</h4>' +
         '<p>' + esc(v.channel_name) + '</p>' +
-        '<p>' + (isExternal ? 'YouTube' : fmtViews(v.view_count) + ' · ' + esc(timeAgo(v.published_at))) + '</p>' +
+        '<p>' + (isExternal ? 'YouTube · ' + esc(timeAgo(v.published_at)) : fmtViews(v.view_count) + ' · ' + esc(timeAgo(v.published_at))) + '</p>' +
       '</div>' +
     '</a>';
   }
@@ -1053,6 +1299,7 @@ window.SEDUH_CONFIG = {
   }
 
   async function route() {
+    clearCountdown();
     closeSidebar();
     var r = parseHash();
     state.route = r;
@@ -1168,6 +1415,8 @@ window.SEDUH_CONFIG = {
     }
 
     var combined = localVideos.concat(fallbackYt);
+    state.lastFeed = combined;
+
     var body = combined.length
       ? '<div class="grid">' + combined.map(function (v) { return cardHTML(v, false); }).join('') + '</div>'
       : boxHTML('Belum ada video di beranda', 'Ketik apa saja di kotak pencarian untuk mencari lagu atau video populer, atau tekan + untuk mengunggah video.');
@@ -1288,6 +1537,8 @@ window.SEDUH_CONFIG = {
     var ytVideos = ytRes.items || [];
 
     var combined = ytVideos.concat(localVideos);
+    state.lastFeed = combined;
+
     var note = '';
     if (ytRes.reason === 'no_key') {
       note = ' (YOUTUBE_API_KEY belum diisi — menampilkan hasil database Seduh-Tube)';
@@ -1330,19 +1581,12 @@ window.SEDUH_CONFIG = {
     };
 
     await recordWatchHistory(v);
-
-    var relRes = await sb.from('video_feed').select('*')
-      .order('view_count', { ascending: false }).limit(8);
-    var related = relRes.data || [];
+    var queue = await buildUpNextQueue(v);
 
     main.innerHTML =
       '<div class="watch">' +
         '<div>' +
-          '<div class="player">' +
-            '<iframe src="https://www.youtube.com/embed/' + esc(ytId) + '?autoplay=1" ' +
-              'title="' + esc(v.title) + '" referrerpolicy="strict-origin-when-cross-origin" ' +
-              'allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture" allowfullscreen></iframe>' +
-          '</div>' +
+          '<div class="player" id="yt-player-wrap"></div>' +
           '<h1 class="w-title">' + esc(v.title) + '</h1>' +
           '<div class="w-meta">' +
             '<div class="chan">' +
@@ -1353,22 +1597,22 @@ window.SEDUH_CONFIG = {
               '</div>' +
             '</div>' +
             '<div class="actions">' +
+              (queue.length ? '<button class="pill" id="next-video-btn">⏭ Berikutnya</button>' : '') +
               '<button class="pill" id="share-btn">🔗 Bagikan</button>' +
               '<a class="pill" href="https://www.youtube.com/watch?v=' + encodeURIComponent(ytId) + '" target="_blank" rel="noopener noreferrer">↗ Buka di YouTube</a>' +
             '</div>' +
           '</div>' +
           '<div class="desc">' +
-            '<p class="desc-stats">Sumber pemutaran: YouTube Embed (suara aktif)</p>' +
+            '<p class="desc-stats">Sumber pemutaran: YouTube Embed (suara &amp; putar otomatis aktif)</p>' +
             '<p>' + (v.description ? esc(v.description) : 'Video diputar langsung dari YouTube melalui Seduh-Tube.') + '</p>' +
           '</div>' +
         '</div>' +
 
-        '<aside>' +
-          '<p class="side-title" style="margin-top:6px">Berikutnya dari Seduh-Tube</p>' +
-          (related.length ? related.map(miniHTML).join('')
-                          : '<p style="color:var(--muted);font-size:13px">Belum ada video lain.</p>') +
-        '</aside>' +
+        upNextSidebarHTML(queue) +
       '</div>';
+
+    mountYouTubeApiPlayer(ytId, v.title);
+    wireUpNextControls();
 
     $('#share-btn').addEventListener('click', async function () {
       var url = location.href;
@@ -1387,12 +1631,10 @@ window.SEDUH_CONFIG = {
     if (url) {
       var yt = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{6,})/i);
       if (yt) {
-        return '<div class="player"><iframe src="https://www.youtube.com/embed/' + esc(yt[1]) + '" ' +
-          'title="' + esc(v.title) + '" referrerpolicy="strict-origin-when-cross-origin" ' +
-          'allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture" allowfullscreen></iframe></div>';
+        return '<div class="player" id="yt-player-wrap" data-yt-embed="' + esc(yt[1]) + '"></div>';
       }
       if (/\.(mp4|webm|ogv|ogg)(\?|#|$)/i.test(url)) {
-        return '<div class="player"><video src="' + esc(url) + '" controls playsinline preload="metadata"></video></div>';
+        return '<div class="player"><video id="html5-video-player" src="' + esc(url) + '" controls autoplay playsinline preload="metadata"></video></div>';
       }
     }
 
@@ -1439,7 +1681,10 @@ window.SEDUH_CONFIG = {
       toggle.textContent = '❚❚';
       timer = setInterval(function () {
         t = Math.min(dur, t + 0.5);
-        if (t >= dur) stop();
+        if (t >= dur) {
+          stop();
+          triggerAutoplayCountdown();
+        }
         paint();
       }, 500);
     }
@@ -1475,9 +1720,7 @@ window.SEDUH_CONFIG = {
       sb.rpc('increment_view', { p_video: v.id }).then(function () {});
     }
 
-    var relRes = await sb.from('video_feed').select('*')
-      .neq('id', id).order('view_count', { ascending: false }).limit(8);
-    var related = relRes.data || [];
+    var queue = await buildUpNextQueue(v);
 
     var comRes = await sb.from('comments')
       .select('id,body,created_at,user_id,profiles(display_name)')
@@ -1505,6 +1748,7 @@ window.SEDUH_CONFIG = {
               '<button class="pill' + (liked ? ' on' : '') + '" id="like-btn">' +
                 (liked ? '❤️' : '🤍') + ' <span id="like-count">' + fmtNum(v.like_count) + '</span>' +
               '</button>' +
+              (queue.length ? '<button class="pill" id="next-video-btn">⏭ Berikutnya</button>' : '') +
               '<button class="pill" id="share-btn">🔗 Bagikan</button>' +
             '</div>' +
           '</div>' +
@@ -1528,14 +1772,21 @@ window.SEDUH_CONFIG = {
           '</section>' +
         '</div>' +
 
-        '<aside>' +
-          '<p class="side-title" style="margin-top:6px">Berikutnya</p>' +
-          (related.length ? related.map(miniHTML).join('')
-                          : '<p style="color:var(--muted);font-size:13px">Belum ada video lain.</p>') +
-        '</aside>' +
+        upNextSidebarHTML(queue) +
       '</div>';
 
+    var ytWrap = $('#yt-player-wrap');
+    if (ytWrap && ytWrap.dataset.ytEmbed) {
+      mountYouTubeApiPlayer(ytWrap.dataset.ytEmbed, v.title);
+    }
+
+    var html5Vid = $('#html5-video-player');
+    if (html5Vid) {
+      html5Vid.addEventListener('ended', triggerAutoplayCountdown);
+    }
+
     mountSimPlayer($('#sim-player'), v.duration_seconds);
+    wireUpNextControls();
 
     $('#like-btn').addEventListener('click', function () { toggleLike(v); });
 
